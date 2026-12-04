@@ -265,4 +265,32 @@ export const adminApi = {
     const res = await apiClient.get('/api/v1/admin/companies/employers-overview');
     return unwrap(res) || [];
   },
+  // ================= ADMIN JOB POSTING & APPLICATION TRACKING (V11) =================
+  // POST /api/v1/admin/jobs -> ApiResponseJobResponse (omit companyId for "ChefSetu Official Hiring")
+  createAdminJob: async (payload) => {
+    const res = await apiClient.post('/api/v1/admin/jobs', payload);
+    return unwrap(res);
+  },
+
+  // GET /api/v1/admin/jobs/{jobId}/applications -> ApiResponseApplicationPageResponse
+  getAdminJobApplications: async (jobId, { status, page = 0, size = 15 } = {}) => {
+    const res = await apiClient.get(`/api/v1/admin/jobs/${jobId}/applications`, {
+      params: cleanParams({ status, page, size }),
+    });
+    return unwrap(res);
+  },
+
+  // GET /api/v1/admin/applications -> ApiResponseApplicationPageResponse
+  searchAdminApplications: async ({ status, page = 0, size = 15 } = {}) => {
+    const res = await apiClient.get('/api/v1/admin/applications', {
+      params: cleanParams({ status, page, size }),
+    });
+    return unwrap(res);
+  },
+
+  // GET /api/v1/admin/applications/{applicationId} -> ApiResponseEmployerApplicationResponse
+  getAdminApplicationDetail: async (applicationId) => {
+    const res = await apiClient.get(`/api/v1/admin/applications/${applicationId}`);
+    return unwrap(res);
+  },
 };

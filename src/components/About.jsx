@@ -33,7 +33,7 @@ const AboutPage = () => {
   ];
 
   return (
-    <div className="pt-20 bg-slate-50 min-h-screen font-sans">
+    <div className="pt-0 bg-slate-50 min-h-screen font-sans">
       
       {/* 1. ABOUT HERO SECTION */}
       <section className="relative bg-slate-900 py-20 lg:py-28 overflow-hidden">

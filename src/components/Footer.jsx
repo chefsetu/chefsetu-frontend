@@ -1,8 +1,32 @@
-import { Link } from 'react-router-dom';
-import { openApplicationForm, openEmployerForm } from '../config';
+import { Link, useNavigate } from 'react-router-dom';
+import { openApplyModal, openAuthModal } from '../config';
+import { useAuth } from '../context/AuthContext';
 import logo from '../assets/logo1.png';
 
 const Footer = () => {
+  const navigate = useNavigate();
+  const { isAuthenticated, isEmployer, isAdmin, isJobseeker } = useAuth();
+
+  const handleCandidateApplyClick = () => {
+    if (isAuthenticated && isJobseeker) {
+      navigate('/jobs');
+      return;
+    }
+    openApplyModal();
+  };
+
+  const handleEmployerRequirementClick = () => {
+    if (isEmployer) {
+      navigate('/employer/dashboard');
+      return;
+    }
+    if (isAdmin) {
+      navigate('/admin/dashboard');
+      return;
+    }
+    openAuthModal({ mode: 'register', role: 'EMPLOYER' });
+  };
+
   return (
     <footer className="bg-slate-900 text-slate-400 pt-20 pb-8 border-t border-slate-800 mt-auto">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -31,7 +55,7 @@ const Footer = () => {
             </Link>
 
             <p className="text-slate-300 italic mb-4 font-medium">
-              "Connecting Talent with Opportunity"
+              &ldquo;Connecting Talent with Opportunity&rdquo;
             </p>
 
             <p className="text-sm leading-relaxed text-slate-500">
@@ -95,7 +119,7 @@ const Footer = () => {
                   to="/job-seekers"
                   className="inline-block hover:text-white hover:translate-x-1 transition-all duration-300"
                 >
-                  Job Seekers
+                  {isJobseeker ? 'My Profile & Applications' : 'Job Seekers'}
                 </Link>
               </li>
 
@@ -110,8 +134,9 @@ const Footer = () => {
 
               <li>
                 <button
-                  onClick={openApplicationForm}
-                  className="inline-block hover:text-white hover:translate-x-1 transition-all duration-300"
+                  type="button"
+                  onClick={handleCandidateApplyClick}
+                  className="inline-block hover:text-white hover:translate-x-1 transition-all duration-300 cursor-pointer"
                 >
                   Apply Now
                 </button>
@@ -128,10 +153,11 @@ const Footer = () => {
             <ul className="space-y-3">
               <li>
                 <button
-                  onClick={openEmployerForm}
-                  className="inline-block hover:text-white hover:translate-x-1 transition-all duration-300"
+                  type="button"
+                  onClick={handleEmployerRequirementClick}
+                  className="inline-block hover:text-white hover:translate-x-1 transition-all duration-300 cursor-pointer"
                 >
-                  Post a Requirement
+                  {isEmployer ? 'Employer Dashboard' : 'Post a Requirement'}
                 </button>
               </li>
 
@@ -239,7 +265,7 @@ const Footer = () => {
               to="/terms-and-conditions"
               className="hover:text-white transition-colors"
             >
-              Terms & Conditions
+              Terms &amp; Conditions
             </Link>
           </div>
 

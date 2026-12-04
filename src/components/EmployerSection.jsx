@@ -1,7 +1,24 @@
+import { useNavigate } from 'react-router-dom';
 import { FiBriefcase, FiUsers, FiTarget, FiZap, FiCheckCircle } from 'react-icons/fi';
-import { openEmployerForm } from '../config';
+import { openAuthModal } from '../config';
+import { useAuth } from '../context/AuthContext';
 
 const EmployersPage = () => {
+  const navigate = useNavigate();
+  const { isEmployer, isAdmin } = useAuth();
+
+  const handleEmployerAction = () => {
+    if (isEmployer) {
+      navigate('/employer/dashboard');
+      return;
+    }
+    if (isAdmin) {
+      navigate('/admin/dashboard');
+      return;
+    }
+    openAuthModal({ mode: 'register', role: 'EMPLOYER' });
+  };
+
   const benefits = [
     {
       icon: <FiTarget className="w-6 h-6" />,
@@ -21,7 +38,7 @@ const EmployersPage = () => {
   ];
 
   return (
-    <div className="pt-20 bg-slate-50 min-h-screen font-sans">
+    <div className="pt-0 bg-slate-50 min-h-screen font-sans">
       
       {/* 1. EMPLOYER HERO SECTION */}
       <section className="relative bg-slate-900 py-24 lg:py-32 overflow-hidden">
@@ -41,14 +58,28 @@ const EmployersPage = () => {
           <p className="text-lg md:text-xl text-slate-300 mb-10 max-w-2xl mx-auto font-light leading-relaxed">
             Partner with ChefSetu to find top-tier chefs, management staff, and hospitality professionals ready to elevate your guest experience.
           </p>
-          <div className="flex justify-center">
+          <div className="flex flex-col items-center gap-4">
             <button 
-              onClick={openEmployerForm} 
-              className="group inline-flex items-center justify-center px-8 py-4 bg-orange-500 text-lg font-bold rounded-lg text-white hover:bg-orange-600 transition-all duration-300 shadow-[0_0_20px_rgba(249,115,22,0.3)] hover:shadow-[0_0_30px_rgba(249,115,22,0.5)] transform hover:-translate-y-1"
+              type="button"
+              onClick={handleEmployerAction} 
+              className="group inline-flex items-center justify-center px-8 py-4 bg-orange-500 text-lg font-bold rounded-lg text-white hover:bg-orange-600 transition-all duration-300 shadow-[0_0_20px_rgba(249,115,22,0.3)] hover:shadow-[0_0_30px_rgba(249,115,22,0.5)] transform hover:-translate-y-1 cursor-pointer"
             >
               <FiBriefcase className="mr-3 w-5 h-5 group-hover:scale-110 transition-transform" />
-              Post a Job Requirement
+              {isEmployer ? 'Go to Employer Dashboard' : 'Post a Job Requirement'}
             </button>
+
+            {!isEmployer && !isAdmin && (
+              <p className="text-sm text-slate-400">
+                Already have an employer account?{' '}
+                <button
+                  type="button"
+                  onClick={() => openAuthModal({ mode: 'login' })}
+                  className="text-orange-400 hover:text-orange-300 font-semibold underline cursor-pointer"
+                >
+                  Sign in here
+                </button>
+              </p>
+            )}
           </div>
         </div>
       </section>
@@ -133,7 +164,7 @@ const EmployersPage = () => {
         </div>
       </section>
 
-      {/* 4. FINAL CALL TO ACTION (Your upgraded dark section) */}
+      {/* 4. FINAL CALL TO ACTION */}
       <section className="relative py-20 bg-slate-900 overflow-hidden border-t-4 border-orange-500">
         <div className="absolute top-0 right-0 w-full h-full overflow-hidden z-0 pointer-events-none">
           <div className="absolute -top-32 -right-32 w-96 h-96 bg-orange-500/10 rounded-full blur-[100px]"></div>
@@ -147,11 +178,12 @@ const EmployersPage = () => {
             Join the growing list of hotels and restaurants that trust ChefSetu to build their professional teams.
           </p>
           <button 
-            onClick={openEmployerForm} 
-            className="group inline-flex items-center justify-center px-8 py-4 border-2 border-orange-500 text-lg font-bold rounded-lg text-white hover:bg-orange-500 transition-all duration-300 shadow-[0_0_20px_rgba(249,115,22,0.3)] transform hover:-translate-y-1"
+            type="button"
+            onClick={handleEmployerAction} 
+            className="group inline-flex items-center justify-center px-8 py-4 border-2 border-orange-500 text-lg font-bold rounded-lg text-white hover:bg-orange-500 transition-all duration-300 shadow-[0_0_20px_rgba(249,115,22,0.3)] transform hover:-translate-y-1 cursor-pointer"
           >
             <FiCheckCircle className="mr-3 w-5 h-5 group-hover:scale-110 transition-transform" />
-            Post Your First Requirement
+            {isEmployer ? 'Open Employer Dashboard' : 'Post Your First Requirement'}
           </button>
         </div>
       </section>
