@@ -1,4 +1,3 @@
-
 import { useState } from 'react';
 
 import {
@@ -14,11 +13,19 @@ import {
 } from 'react-icons/fi';
 
 import { Link } from 'react-router-dom';
-import { openAuthModal } from '../config';
+
+import {
+  openApplicationForm,
+  openEmployerForm,
+  openApplyModal,
+  openAuthModal,
+  openComplaintForm,
+  openEventForm
+} from '../config';
+
 import { useAuth } from '../context/AuthContext';
 import NotificationBell from './NotificationBell';
 import logo from '../assets/logo1.png';
-
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
@@ -180,135 +187,129 @@ const Navbar = () => {
           </div>
 
           {/* DESKTOP AUTHENTICATION */}
-          <div className="hidden xl:flex items-center gap-3 ml-4">
+            <div className="hidden xl:flex items-center gap-3 ml-4">
 
-            {!isAuthenticated ? (
-
-              <button
-                type="button"
-                onClick={() => openAuthModal({ mode: 'login' })}
-                className="border border-slate-300 hover:border-orange-500 text-slate-700 hover:text-orange-600 px-4 py-2.5 rounded-md text-sm font-semibold transition-all whitespace-nowrap"
-              >
-                Sign In
-              </button>
-
-            ) : (
-
-              <>
-
-                {isEmployer && (
+              {/* Desktop Unauthenticated Controls */}
+              {!isAuthenticated ? (
+                <>
                   <Link
-                    to="/employer/dashboard"
+                    to="/login"
                     onClick={closeMenu}
-                    className="bg-orange-500 hover:bg-orange-600 text-white px-3 py-2.5 rounded-md font-semibold text-sm whitespace-nowrap transition-colors"
+                    className="border border-slate-300 hover:border-orange-500 text-slate-700 hover:text-orange-600 px-4 py-2.5 rounded-md font-semibold transition-all duration-200 whitespace-nowrap"
                   >
-                    Employer Dashboard
+                    Sign In
                   </Link>
-                )}
-
-                {isAdmin && (
-                  <Link
-                    to="/admin/dashboard"
-                    onClick={closeMenu}
-                    className="bg-slate-900 hover:bg-orange-500 text-white px-3 py-2.5 rounded-md font-semibold text-sm whitespace-nowrap transition-colors"
-                  >
-                    Admin Dashboard
-                  </Link>
-                )}
-
-                <NotificationBell />
-
-                {/* USER DROPDOWN */}
-                <div className="relative">
 
                   <button
                     type="button"
-                    onClick={() => {
-                      setUserMenuOpen(prev => !prev);
-                      setMoreMenuOpen(false);
-                    }}
-                    aria-expanded={userMenuOpen}
-                    className="flex items-center gap-2 border border-slate-200 hover:border-orange-500 bg-slate-50 text-slate-800 px-3.5 py-2.5 rounded-md font-semibold text-sm whitespace-nowrap"
+                    onClick={openApplyModal}
+                    className="bg-slate-900 hover:bg-orange-500 text-white px-5 py-2.5 rounded-md font-semibold transition-all duration-200 shadow-md whitespace-nowrap"
                   >
-
-                    <FiUser className="text-orange-500" />
-
-                    <span>{firstName}</span>
-
-                    <FiChevronDown size={14} />
-
+                    Apply Now
                   </button>
-
-                  {userMenuOpen && (
-
-                    <div className="absolute right-0 top-full mt-3 w-56 bg-white rounded-xl shadow-xl border border-gray-100 py-2 z-50">
-
-                      <div className="px-4 py-3 border-b border-gray-100">
-
-                        <p className="text-sm font-bold text-slate-900 truncate">
-                          {user?.fullName}
-                        </p>
-
-                        <p className="text-xs text-slate-500 truncate">
-                          {user?.email}
-                        </p>
-
-                        <span className="inline-block mt-2 text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded bg-orange-50 text-orange-600">
-                          {user?.role}
-                        </span>
-
-                      </div>
-
-                      {isJobseeker && (
-                        <Link
-                          to="/job-seekers"
-                          onClick={closeMenu}
-                          className="block px-4 py-3 text-sm text-slate-700 hover:bg-orange-50 hover:text-orange-600"
-                        >
-                          My Profile & Applications
-                        </Link>
-                      )}
-
-                      {isEmployer && (
-                        <Link
-                          to="/employer/dashboard"
-                          onClick={closeMenu}
-                          className="block px-4 py-3 text-sm text-slate-700 hover:bg-orange-50 hover:text-orange-600"
-                        >
-                          Employer Dashboard
-                        </Link>
-                      )}
-
-                      {isAdmin && (
-                        <Link
-                          to="/admin/dashboard"
-                          onClick={closeMenu}
-                          className="block px-4 py-3 text-sm text-slate-700 hover:bg-orange-50 hover:text-orange-600"
-                        >
-                          Admin Dashboard
-                        </Link>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={handleLogout}
-                        className="w-full text-left px-4 py-3 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2"
-                      >
-                        <FiLogOut size={15} />
-                        Sign Out
-                      </button>
-
-                    </div>
-
+                </>
+              ) : (
+                <>
+                  {isEmployer && (
+                    <Link
+                      to="/employer/dashboard"
+                      onClick={closeMenu}
+                      className="bg-orange-500 hover:bg-orange-600 text-white px-3 py-2.5 rounded-md font-semibold text-sm whitespace-nowrap transition-colors"
+                    >
+                      Employer Dashboard
+                    </Link>
                   )}
 
-                </div>
+                  {isAdmin && (
+                    <Link
+                      to="/admin/dashboard"
+                      onClick={closeMenu}
+                      className="bg-slate-900 hover:bg-orange-500 text-white px-3 py-2.5 rounded-md font-semibold text-sm whitespace-nowrap transition-colors"
+                    >
+                      Admin Dashboard
+                    </Link>
+                  )}
 
-              </>
+                  <NotificationBell />
 
-            )}
+                  {/* USER DROPDOWN */}
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUserMenuOpen(prev => !prev);
+                        setMoreMenuOpen(false);
+                      }}
+                      aria-expanded={userMenuOpen}
+                      className="flex items-center gap-2 border border-slate-200 hover:border-orange-500 bg-slate-50 text-slate-800 px-3.5 py-2.5 rounded-md font-semibold text-sm whitespace-nowrap"
+                    >
+                      <FiUser className="text-orange-500" />
+                      <span>{firstName}</span>
+                      <FiChevronDown size={14} />
+                    </button>
 
-          </div>
+                    {userMenuOpen && (
+                      <div className="absolute right-0 top-full mt-3 w-56 bg-white rounded-xl shadow-xl border border-gray-100 py-2 z-50">
+
+                        <div className="px-4 py-3 border-b border-gray-100">
+                          <p className="text-sm font-bold text-slate-900 truncate">
+                            {user?.fullName}
+                          </p>
+
+                          <p className="text-xs text-slate-500 truncate">
+                            {user?.email}
+                          </p>
+
+                          <span className="inline-block mt-2 text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded bg-orange-50 text-orange-600">
+                            {user?.role}
+                          </span>
+                        </div>
+
+                        {isJobseeker && (
+                          <Link
+                            to="/job-seekers"
+                            onClick={closeMenu}
+                            className="block px-4 py-3 text-sm text-slate-700 hover:bg-orange-50 hover:text-orange-600"
+                          >
+                            My Profile & Applications
+                          </Link>
+                        )}
+
+                        {isEmployer && (
+                          <Link
+                            to="/employer/dashboard"
+                            onClick={closeMenu}
+                            className="block px-4 py-3 text-sm text-slate-700 hover:bg-orange-50 hover:text-orange-600"
+                          >
+                            Employer Dashboard
+                          </Link>
+                        )}
+
+                        {isAdmin && (
+                          <Link
+                            to="/admin/dashboard"
+                            onClick={closeMenu}
+                            className="block px-4 py-3 text-sm text-slate-700 hover:bg-orange-50 hover:text-orange-600"
+                          >
+                            Admin Dashboard
+                          </Link>
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={handleLogout}
+                          className="w-full text-left px-4 py-3 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2"
+                        >
+                          <FiLogOut size={15} />
+                          Sign Out
+                        </button>
+
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
 
           {/* MOBILE / TABLET CONTROLS */}
           <div className="xl:hidden flex items-center gap-3">

@@ -1,39 +1,61 @@
 
 import { HashRouter as Router, Routes, Route } from 'react-router-dom';
-
 import { AuthProvider } from './context/AuthContext.jsx';
-
 import Navbar from './components/Navbar.jsx';
 import Footer from './components/Footer.jsx';
-import ScrollToTop from './components/ScrollToTop.jsx';
-
 import ApplyModal from './components/ApplyModal.jsx';
 import AuthModal from './components/AuthModal.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 
-// Pages
+// Public Pages
 import Home from './pages/Home.jsx';
 import JobsPage from './pages/JobsPage.jsx';
 import CareersPage from './pages/CareersPage.jsx';
 import JobSeekersPage from './pages/JobSeekersPage.jsx';
 import InterviewPrepPage from './pages/InterviewPrepPage.jsx';
 import EmployersPage from './pages/EmployersPage.jsx';
-import EmployerDashboard from './pages/EmployerDashboard.jsx';
-import AdminDashboard from './pages/AdminDashboard.jsx';
 import AboutPage from './pages/AboutPage.jsx';
 import ChefProtectionPage from './pages/ChefProtectionPage.jsx';
 import EventsPage from './pages/EventsPage.jsx';
 import PrivacyPolicyPage from './pages/PrivacyPolicyPage.jsx';
 import TermsConditionsPage from './pages/TermsConditionsPage.jsx';
 
+// Jobseeker Portal
+import JobseekerLayout from './pages/jobseeker/JobseekerLayout.jsx';
+import JobseekerProfilePage from './pages/jobseeker/JobseekerProfilePage.jsx';
+import JobseekerResumeExperiencePage from './pages/jobseeker/JobseekerResumeExperiencePage.jsx';
+import JobseekerApplicationsPage from './pages/jobseeker/JobseekerApplicationsPage.jsx';
+import JobseekerInterviewsPage from './pages/jobseeker/JobseekerInterviewsPage.jsx';
+
+// Employer Portal
+import EmployerLayout from './pages/employer/EmployerLayout.jsx';
+import EmployerOverviewPage from './pages/employer/EmployerOverviewPage.jsx';
+import EmployerPostJobPage from './pages/employer/EmployerPostJobPage.jsx';
+import EmployerJobsPage from './pages/employer/EmployerJobsPage.jsx';
+import EmployerApplicantsPage from './pages/employer/EmployerApplicantsPage.jsx';
+import EmployerInterviewsPage from './pages/employer/EmployerInterviewsPage.jsx';
+import EmployerCompanyPage from './pages/employer/EmployerCompanyPage.jsx';
+
+// Admin Portal
+import AdminLayout from './pages/admin/AdminLayout.jsx';
+import AdminOverviewPage from './pages/admin/AdminOverviewPage.jsx';
+import AdminPostJobPage from './pages/admin/AdminPostJobPage.jsx';
+import AdminJobsPage from './pages/admin/AdminJobsPage.jsx';
+import AdminApplicationsPage from './pages/admin/AdminApplicationsPage.jsx';
+import AdminCompaniesPage from './pages/admin/AdminCompaniesPage.jsx';
+import AdminUsersDirectoryPage from './pages/admin/AdminUsersDirectoryPage.jsx';
+import AdminLogsPage from './pages/admin/AdminLogsPage.jsx';
+
+// Add imports in src/App.jsx:
+import LoginPage from './pages/auth/LoginPage.jsx';
+import JobseekerRegisterPage from './pages/auth/JobseekerRegisterPage.jsx';
+import EmployerRegisterPage from './pages/auth/EmployerRegisterPage.jsx';
+
 function App() {
   return (
     <AuthProvider>
       <Router>
-        <ScrollToTop />
-
         <div className="min-h-screen bg-slate-50 font-sans flex flex-col">
-
           <Navbar />
 
           <main className="flex-grow">
@@ -52,35 +74,67 @@ function App() {
               <Route path="/privacy-policy" element={<PrivacyPolicyPage />} />
               <Route path="/terms-and-conditions" element={<TermsConditionsPage />} />
 
-              {/* Employer Dashboard */}
+              {/* Jobseeker Workspace */}
+              <Route
+                path="/jobseeker/dashboard"
+                element={
+                  <ProtectedRoute allowedRoles={['JOBSEEKER']}>
+                    <JobseekerLayout />
+                  </ProtectedRoute>
+                }
+              >
+                <Route index element={<JobseekerProfilePage />} />
+                <Route path="resume" element={<JobseekerResumeExperiencePage />} />
+                <Route path="applications" element={<JobseekerApplicationsPage />} />
+                <Route path="interviews" element={<JobseekerInterviewsPage />} />
+              </Route>
+
+              {/* Employer Workspace */}
               <Route
                 path="/employer/dashboard"
                 element={
                   <ProtectedRoute allowedRoles={['EMPLOYER']}>
-                    <EmployerDashboard />
+                    <EmployerLayout />
                   </ProtectedRoute>
                 }
-              />
+              >
+                <Route index element={<EmployerOverviewPage />} />
+                <Route path="post-job" element={<EmployerPostJobPage />} />
+                <Route path="jobs" element={<EmployerJobsPage />} />
+                <Route path="applicants" element={<EmployerApplicantsPage />} />
+                <Route path="interviews" element={<EmployerInterviewsPage />} />
+                <Route path="company" element={<EmployerCompanyPage />} />
+              </Route>
 
-              {/* Admin Dashboard */}
+              {/* Admin Workspace */}
               <Route
                 path="/admin/dashboard"
                 element={
                   <ProtectedRoute allowedRoles={['ADMIN']}>
-                    <AdminDashboard />
+                    <AdminLayout />
                   </ProtectedRoute>
                 }
-              />
+              >
+                <Route index element={<AdminOverviewPage />} />
+                <Route path="post-job" element={<AdminPostJobPage />} />
+                <Route path="jobs" element={<AdminJobsPage />} />
+                <Route path="applications" element={<AdminApplicationsPage />} />
+                <Route path="companies" element={<AdminCompaniesPage />} />
+                <Route path="directory" element={<AdminUsersDirectoryPage />} />
+                <Route path="logs" element={<AdminLogsPage />} />
+              </Route>
+
+              {/* Authentication Routes */}
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/register/jobseeker" element={<JobseekerRegisterPage />} />
+                <Route path="/register/employer" element={<EmployerRegisterPage />} />
 
             </Routes>
           </main>
 
           <Footer />
-
-          {/* Global Modals */}
           <ApplyModal />
           <AuthModal />
-
         </div>
       </Router>
     </AuthProvider>

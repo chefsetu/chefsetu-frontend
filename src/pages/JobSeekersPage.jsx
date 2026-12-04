@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { Navigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { jobSeekers as staticJobSeekers } from "../data/jobSeekers";
 import { useAuth } from "../context/AuthContext";
@@ -41,70 +42,16 @@ const cardVariants = {
   },
 };
 
-const HOSPITALITY_CATEGORIES = [
-  "CULINARY",
-  "BAKERY_PASTRY",
-  "FOOD_AND_BEVERAGE",
-  "BAR_AND_BEVERAGE",
-  "FRONT_OFFICE",
-  "HOUSEKEEPING",
-  "HOTEL_MANAGEMENT",
-  "CATERING",
-  "OTHER",
-];
-
-const AVAILABILITY_STATUSES = [
-  "IMMEDIATE",
-  "WITHIN_15_DAYS",
-  "WITHIN_30_DAYS",
-  "WITHIN_60_DAYS",
-  "NOT_AVAILABLE",
-];
-
-const EMPLOYMENT_STATUSES = [
-  "FRESHER",
-  "ACTIVELY_LOOKING",
-  "EMPLOYED_OPEN_TO_OFFERS",
-  "NOT_LOOKING",
-];
-
 const JobSeekersPage = () => {
-  const { user, isAuthenticated, isJobseeker, isEmployer, isAdmin } = useAuth();
+  const { isAuthenticated, isJobseeker, isEmployer, isAdmin } = useAuth();
   const canSearchDatabase = isEmployer || isAdmin;
 
-  // Employer/Public Directory Filter State
   const [searchTerm, setSearchTerm] = useState("");
   const [experienceFilter, setExperienceFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
   const [visiblePhones, setVisiblePhones] = useState({});
-
-  // Live Employer Candidate Search State
   const [dbCandidates, setDbCandidates] = useState([]);
   const [loadingCandidates, setLoadingCandidates] = useState(false);
-
-  // Jobseeker Self-Service Dashboard State
-  const [jsTab, setJsTab] = useState("profile");
-  const [banner, setBanner] = useState({ type: "", text: "" });
-  const [profileForm, setProfileForm] = useState({
-    primaryRoleTitle: "",
-    hospitalityCategory: "CULINARY",
-    cuisineSpecialtiesInput: "",
-    totalExperienceYears: 1,
-    currentCity: "Hyderabad",
-    preferredLocationsInput: "Hyderabad, Bengaluru",
-    currentSalaryMonthly: "",
-    expectedSalaryMonthly: "",
-    currency: "INR",
-    availabilityStatus: "IMMEDIATE",
-    employmentStatus: "ACTIVELY_LOOKING",
-    willingToRelocate: true,
-    openToWork: true,
-    summary: "",
-  });
-  const [myResumes, setMyResumes] = useState([]);
-  const [myApplications, setMyApplications] = useState([]);
-  const [myInterviews, setMyInterviews] = useState([]);
-  const [savingProfile, setSavingProfile] = useState(false);
 
   const togglePhoneVisibility = (id) => {
     setVisiblePhones((prev) => ({
@@ -113,7 +60,6 @@ const JobSeekersPage = () => {
     }));
   };
 
-  // Load Employer/Admin live candidate search from GET /api/v1/jobseekers/search
   const fetchDbCandidates = useCallback(async () => {
     if (!canSearchDatabase) return;
     setLoadingCandidates(true);
@@ -177,64 +123,6 @@ const JobSeekersPage = () => {
     }
   }, [canSearchDatabase, fetchDbCandidates]);
 
-  // Load Jobseeker own profile, S3 resumes, applications & interviews
-  const loadJobseekerWorkspace = useCallback(async () => {
-    if (!isJobseeker) return;
-    try {
-      const [profRes, docsRes, appsRes, ivRes] = await Promise.allSettled([
-        jobseekerApi.getMyProfile(),
-        documentsApi.getMyDocuments({ documentType: "RESUME", page: 0, size: 10 }),
-        jobseekerApi.getMyApplications({ page: 0, size: 20 }),
-        jobseekerApi.getMyInterviews({ page: 0, size: 20 }),
-      ]);
-
-      if (profRes.status === "fulfilled" && profRes.value) {
-        const p = profRes.value;
-        setProfileForm({
-          primaryRoleTitle: p.primaryRoleTitle || "",
-          hospitalityCategory: p.hospitalityCategory || "CULINARY",
-          cuisineSpecialtiesInput: (p.cuisineSpecialties || []).join(", "),
-          totalExperienceYears: p.totalExperienceYears ?? 1,
-          currentCity: p.currentCity || "",
-          preferredLocationsInput: (p.preferredLocations || []).join(", "),
-          currentSalaryMonthly: p.currentSalaryMonthly ?? "",
-          expectedSalaryMonthly: p.expectedSalaryMonthly ?? "",
-          currency: p.currency || "INR",
-          availabilityStatus: p.availabilityStatus || "IMMEDIATE",
-          employmentStatus: p.employmentStatus || "ACTIVELY_LOOKING",
-          willingToRelocate: p.willingToRelocate ?? true,
-          openToWork: p.openToWork ?? true,
-          summary: p.summary || "",
-        });
-      }
-
-      if (docsRes.status === "fulfilled") {
-        setMyResumes(
-          (docsRes.value?.content || []).filter((d) => d.uploadStatus === "UPLOADED")
-        );
-      }
-
-      if (appsRes.status === "fulfilled") {
-        setMyApplications(appsRes.value?.content || []);
-      }
-
-      if (ivRes.status === "fulfilled") {
-        setMyInterviews(ivRes.value?.content || []);
-      }
-    } catch (err) {
-      setBanner({
-        type: "error",
-        text: extractApiError(err, "Unable to load your candidate workspace."),
-      });
-    }
-  }, [isJobseeker]);
-
-  useEffect(() => {
-    if (isJobseeker) {
-      loadJobseekerWorkspace();
-    }
-  }, [isJobseeker, loadJobseekerWorkspace]);
-
   const handleOpenCandidateResume = async (candidate) => {
     if (candidate.resume) {
       window.open(candidate.resume, "_blank", "noopener,noreferrer");
@@ -261,94 +149,7 @@ const JobSeekersPage = () => {
     }
   };
 
-  const handleSaveJobseekerProfile = async (e) => {
-    e.preventDefault();
-    setSavingProfile(true);
-    setBanner({ type: "", text: "" });
-    try {
-      await jobseekerApi.upsertMyProfile({
-        primaryRoleTitle: profileForm.primaryRoleTitle.trim(),
-        hospitalityCategory: profileForm.hospitalityCategory,
-        cuisineSpecialties: profileForm.cuisineSpecialtiesInput
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean),
-        totalExperienceYears: Number(profileForm.totalExperienceYears),
-        currentCity: profileForm.currentCity.trim() || undefined,
-        preferredLocations: profileForm.preferredLocationsInput
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean),
-        ...(profileForm.currentSalaryMonthly !== ""
-          ? { currentSalaryMonthly: Number(profileForm.currentSalaryMonthly) }
-          : {}),
-        ...(profileForm.expectedSalaryMonthly !== ""
-          ? { expectedSalaryMonthly: Number(profileForm.expectedSalaryMonthly) }
-          : {}),
-        currency: profileForm.currency || "INR",
-        availabilityStatus: profileForm.availabilityStatus,
-        employmentStatus: profileForm.employmentStatus,
-        willingToRelocate: Boolean(profileForm.willingToRelocate),
-        openToWork: Boolean(profileForm.openToWork),
-        summary: profileForm.summary.trim() || undefined,
-      });
-      setBanner({ type: "success", text: "Your hospitality profile has been saved!" });
-      loadJobseekerWorkspace();
-    } catch (err) {
-      setBanner({
-        type: "error",
-        text: extractApiError(err, "Failed to update profile."),
-      });
-    } finally {
-      setSavingProfile(false);
-    }
-  };
-
-  const handleUploadResume = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      await documentsApi.uploadDocument({
-        file,
-        documentType: "RESUME",
-        title: file.name,
-        setAsPrimary: true,
-      });
-      setBanner({ type: "success", text: "Resume uploaded to AWS S3!" });
-      loadJobseekerWorkspace();
-    } catch (err) {
-      setBanner({ type: "error", text: extractApiError(err, "Resume upload failed.") });
-    }
-  };
-
-  const handleWithdrawApplication = async (applicationId) => {
-    if (!window.confirm("Withdraw this job application?")) return;
-    try {
-      await jobseekerApi.withdrawApplication(applicationId, "Withdrawn by candidate");
-      setBanner({ type: "success", text: "Application withdrawn." });
-      loadJobseekerWorkspace();
-    } catch (err) {
-      setBanner({ type: "error", text: extractApiError(err, "Could not withdraw application.") });
-    }
-  };
-
-  const handleRespondInterview = async (interviewId, confirmed) => {
-    try {
-      await jobseekerApi.respondToInterview(interviewId, {
-        confirmed,
-        note: confirmed ? "Confirmed attendance." : "Requesting reschedule.",
-      });
-      setBanner({
-        type: "success",
-        text: confirmed ? "Interview confirmed!" : "Reschedule request sent to employer.",
-      });
-      loadJobseekerWorkspace();
-    } catch (err) {
-      setBanner({ type: "error", text: extractApiError(err, "Failed to respond to interview.") });
-    }
-  };
-
-  const filteredPublicCandidates = useMemo(() => {
+  const filteredCandidates = useMemo(() => {
     if (canSearchDatabase) return dbCandidates;
     return staticJobSeekers.filter((candidate) => {
       const matchesSearch =
@@ -367,396 +168,11 @@ const JobSeekersPage = () => {
     });
   }, [canSearchDatabase, dbCandidates, searchTerm, experienceFilter, statusFilter]);
 
-  // ==================== JOBSEEKER SELF-SERVICE VIEW ====================
+  // Redirect signed-in JOBSEEKER users to their multi-page Candidate Workspace
   if (isJobseeker) {
-    return (
-      <div className="min-h-screen bg-gradient-to-b from-orange-50/50 via-gray-50 to-white pt-28 pb-20 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-5xl mx-auto">
-          <div className="text-center mb-10">
-            <span className="inline-flex items-center gap-2 px-4 py-1.5 mb-3 text-xs font-bold tracking-widest text-orange-700 uppercase bg-orange-100/80 border border-orange-200 rounded-full">
-              Candidate Workspace
-            </span>
-            <h1 className="text-3xl sm:text-4xl font-extrabold text-gray-900">
-              Welcome, {user?.fullName}
-            </h1>
-            <p className="mt-2 text-gray-600 text-sm">
-              Manage your culinary profile, S3 resume, job applications, and interview trials.
-            </p>
-          </div>
-
-          {banner.text && (
-            <div
-              className={`mb-6 p-4 rounded-xl border text-sm font-medium ${
-                banner.type === "error"
-                  ? "bg-red-50 border-red-200 text-red-700"
-                  : "bg-emerald-50 border-emerald-200 text-emerald-700"
-              }`}
-            >
-              {banner.text}
-            </div>
-          )}
-
-          {/* Tabs */}
-          <div className="flex flex-wrap gap-2 mb-8 border-b border-gray-200 pb-3">
-            {[
-              { id: "profile", label: "My Career Profile & Resume" },
-              { id: "applications", label: `My Applications (${myApplications.length})` },
-              { id: "interviews", label: `My Interviews (${myInterviews.length})` },
-            ].map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setJsTab(t.id)}
-                className={`px-4 py-2.5 rounded-xl text-sm font-bold transition-colors ${
-                  jsTab === t.id
-                    ? "bg-slate-900 text-white"
-                    : "bg-white text-slate-600 border border-slate-200 hover:border-orange-500"
-                }`}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
-
-          {jsTab === "profile" && (
-            <div className="space-y-6">
-              {/* S3 Resume Upload Box */}
-              <div className="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <h3 className="font-bold text-gray-900">
-                    Uploaded Resumes ({myResumes.length})
-                  </h3>
-                  <p className="text-xs text-gray-500 mt-0.5">
-                    {myResumes[0]
-                      ? `Primary: ${myResumes[0].originalFileName}`
-                      : "Upload a PDF/DOCX resume for 1-click job applications"}
-                  </p>
-                </div>
-                <label className="px-5 py-2.5 bg-orange-500 hover:bg-orange-600 text-white text-sm font-bold rounded-xl cursor-pointer text-center">
-                  Upload Resume (AWS S3)
-                  <input
-                    type="file"
-                    accept=".pdf,.doc,.docx"
-                    onChange={handleUploadResume}
-                    className="hidden"
-                  />
-                </label>
-              </div>
-
-              {/* Profile Form */}
-              <form
-                onSubmit={handleSaveJobseekerProfile}
-                className="bg-white p-6 sm:p-8 rounded-2xl border border-gray-100 shadow-sm space-y-4"
-              >
-                <h2 className="text-lg font-extrabold text-gray-900">
-                  Hospitality Career Profile
-                </h2>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-gray-700 mb-1">
-                      Primary Role Title *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. Executive Sous Chef / Barista"
-                      value={profileForm.primaryRoleTitle}
-                      onChange={(e) =>
-                        setProfileForm({ ...profileForm, primaryRoleTitle: e.target.value })
-                      }
-                      className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-gray-700 mb-1">
-                      Hospitality Category *
-                    </label>
-                    <select
-                      value={profileForm.hospitalityCategory}
-                      onChange={(e) =>
-                        setProfileForm({ ...profileForm, hospitalityCategory: e.target.value })
-                      }
-                      className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm bg-white"
-                    >
-                      {HOSPITALITY_CATEGORIES.map((c) => (
-                        <option key={c} value={c}>
-                          {c.replace(/_/g, " ")}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-gray-700 mb-1">
-                      Total Experience (Years) *
-                    </label>
-                    <input
-                      type="number"
-                      step="0.5"
-                      min={0}
-                      max={60}
-                      required
-                      value={profileForm.totalExperienceYears}
-                      onChange={(e) =>
-                        setProfileForm({ ...profileForm, totalExperienceYears: e.target.value })
-                      }
-                      className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-gray-700 mb-1">
-                      Current City
-                    </label>
-                    <input
-                      type="text"
-                      value={profileForm.currentCity}
-                      onChange={(e) =>
-                        setProfileForm({ ...profileForm, currentCity: e.target.value })
-                      }
-                      className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-gray-700 mb-1">
-                      Availability Status *
-                    </label>
-                    <select
-                      value={profileForm.availabilityStatus}
-                      onChange={(e) =>
-                        setProfileForm({ ...profileForm, availabilityStatus: e.target.value })
-                      }
-                      className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm bg-white"
-                    >
-                      {AVAILABILITY_STATUSES.map((a) => (
-                        <option key={a} value={a}>
-                          {a.replace(/_/g, " ")}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-gray-700 mb-1">
-                      Employment Status *
-                    </label>
-                    <select
-                      value={profileForm.employmentStatus}
-                      onChange={(e) =>
-                        setProfileForm({ ...profileForm, employmentStatus: e.target.value })
-                      }
-                      className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm bg-white"
-                    >
-                      {EMPLOYMENT_STATUSES.map((st) => (
-                        <option key={st} value={st}>
-                          {st.replace(/_/g, " ")}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-gray-700 mb-1">
-                      Expected Monthly Salary (INR)
-                    </label>
-                    <input
-                      type="number"
-                      min={0}
-                      value={profileForm.expectedSalaryMonthly}
-                      onChange={(e) =>
-                        setProfileForm({
-                          ...profileForm,
-                          expectedSalaryMonthly: e.target.value,
-                        })
-                      }
-                      className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-gray-700 mb-1">
-                      Cuisine Specialties (comma-separated)
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="North Indian, Tandoor, Continental"
-                      value={profileForm.cuisineSpecialtiesInput}
-                      onChange={(e) =>
-                        setProfileForm({
-                          ...profileForm,
-                          cuisineSpecialtiesInput: e.target.value,
-                        })
-                      }
-                      className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1">
-                    Professional Summary
-                  </label>
-                  <textarea
-                    rows={3}
-                    maxLength={3000}
-                    value={profileForm.summary}
-                    onChange={(e) => setProfileForm({ ...profileForm, summary: e.target.value })}
-                    className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-sm"
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={savingProfile}
-                  className="px-7 py-2.5 bg-orange-500 hover:bg-orange-600 text-white font-bold rounded-xl text-sm"
-                >
-                  {savingProfile ? "Saving..." : "Save Profile"}
-                </button>
-              </form>
-            </div>
-          )}
-
-          {jsTab === "applications" && (
-            <div className="space-y-4">
-              {myApplications.length === 0 ? (
-                <div className="bg-white p-10 rounded-2xl text-center border border-gray-100">
-                  <p className="text-gray-600 font-medium">
-                    You haven&apos;t applied to any jobs yet.
-                  </p>
-                </div>
-              ) : (
-                myApplications.map((app) => (
-                  <div
-                    key={app.id}
-                    className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                  >
-                    <div>
-                      <h3 className="font-bold text-gray-900">{app.jobTitle}</h3>
-                      <p className="text-sm text-orange-600 font-semibold">{app.companyName}</p>
-                      <p className="text-xs text-gray-500 mt-1">
-                        Applied on {new Date(app.appliedAt).toLocaleDateString()} • Status:{" "}
-                        <span className="font-bold text-slate-900">{app.status}</span>
-                      </p>
-                    </div>
-                    {app.status !== "WITHDRAWN" && app.status !== "HIRED" && (
-                      <button
-                        type="button"
-                        onClick={() => handleWithdrawApplication(app.id)}
-                        className="px-4 py-2 border border-red-200 text-red-600 hover:bg-red-50 rounded-xl text-xs font-bold"
-                      >
-                        Withdraw
-                      </button>
-                    )}
-                  </div>
-                ))
-              )}
-            </div>
-          )}
-
-          {jsTab === "interviews" && (
-            <div className="space-y-4">
-              {myInterviews.length === 0 ? (
-                <div className="bg-white p-10 rounded-2xl text-center border border-gray-100">
-                  <p className="text-gray-600 font-medium">
-                    No interviews scheduled yet.
-                  </p>
-                </div>
-              ) : (
-                myInterviews.map((iv) => (
-                  <div
-                    key={iv.id}
-                    className="bg-white p-5 rounded-2xl border border-gray-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                  >
-                    <div className="space-y-1">
-                      <h3 className="font-bold text-gray-900">
-                        {iv.roundTitle} — {iv.jobTitle}
-                      </h3>
-
-                      <p className="text-sm text-orange-600 font-semibold">
-                        {iv.companyName}
-                      </p>
-
-                      <p className="text-xs text-gray-600">
-                        Mode: {iv.interviewMode} •{" "}
-                        {new Date(iv.scheduledStartAt).toLocaleString()} • Status:{" "}
-                        <strong>{iv.status}</strong>
-                      </p>
-
-                      {iv.meetingLink && (
-                        <p className="text-xs text-blue-600">
-                          Meeting Link:{" "}
-                          <a
-                            href={iv.meetingLink}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="underline"
-                          >
-                            {iv.meetingLink}
-                          </a>
-                        </p>
-                      )}
-
-                      {iv.venueAddress && (
-                        <p className="text-xs text-gray-600">
-                          On-Site Venue: {iv.venueAddress}
-                        </p>
-                      )}
-
-                      {iv.interviewerName && (
-                        <p className="text-xs text-gray-500">
-                          Interviewer: {iv.interviewerName}
-                          {iv.interviewerDesignation
-                            ? ` (${iv.interviewerDesignation})`
-                            : ""}
-                        </p>
-                      )}
-
-                      {iv.candidateInstructions && (
-                        <p className="text-xs text-gray-600 bg-orange-50/60 p-2 rounded-lg">
-                          Instructions: {iv.candidateInstructions}
-                        </p>
-                      )}
-
-                      {iv.feedbackNotes && (
-                        <p className="text-xs text-emerald-700 bg-emerald-50 p-2 rounded-lg">
-                          Result Notes: {iv.feedbackNotes}
-                        </p>
-                      )}
-                    </div>
-
-                    {iv.status === "SCHEDULED" && (
-                      <div className="flex gap-2 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => handleRespondInterview(iv.id, true)}
-                          className="px-4 py-2 bg-emerald-600 text-white text-xs font-bold rounded-xl"
-                        >
-                          Confirm Attendance
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => handleRespondInterview(iv.id, false)}
-                          className="px-4 py-2 border border-slate-300 text-slate-700 text-xs font-bold rounded-xl"
-                        >
-                          Request Reschedule
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                ))
-              )}
-            </div>
-          )}
-        </div>
-      </div>
-    );
+    return <Navigate to="/jobseeker/dashboard" replace />;
   }
 
-  // ==================== EMPLOYER / ADMIN / PUBLIC CANDIDATE DIRECTORY ====================
   return (
     <div className="min-h-screen bg-gradient-to-b from-orange-50/50 via-gray-50 to-white pt-28 pb-20 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto">
@@ -849,9 +265,9 @@ const JobSeekersPage = () => {
           <p className="text-sm font-medium text-gray-500">
             Showing{" "}
             <span className="font-bold text-gray-900">
-              {filteredPublicCandidates.length}
+              {filteredCandidates.length}
             </span>{" "}
-            verified candidate{filteredPublicCandidates.length !== 1 ? "s" : ""}
+            verified candidate{filteredCandidates.length !== 1 ? "s" : ""}
           </p>
         </div>
 
@@ -860,7 +276,7 @@ const JobSeekersPage = () => {
           <div className="text-center py-12 text-gray-500 font-medium">
             Loading verified candidates...
           </div>
-        ) : filteredPublicCandidates.length === 0 ? (
+        ) : filteredCandidates.length === 0 ? (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -888,7 +304,7 @@ const JobSeekersPage = () => {
             className="grid grid-cols-1 lg:grid-cols-2 gap-8"
           >
             <AnimatePresence mode="popLayout">
-              {filteredPublicCandidates.map((candidate) => {
+              {filteredCandidates.map((candidate) => {
                 const isLooking = candidate.workingStatus === "Looking for Job";
                 const isPhoneVisible = !!visiblePhones[candidate.id];
 
