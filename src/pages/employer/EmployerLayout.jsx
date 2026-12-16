@@ -9,17 +9,48 @@ import {
   FiHome,
   FiCheckCircle,
   FiClock,
+  FiCreditCard,
 } from 'react-icons/fi';
 import { useAuth } from '../../context/AuthContext';
 import { employerApi } from '../../api/employerApi';
 
 const EMPLOYER_NAV = [
-  { to: '/employer/dashboard', label: 'Hiring Overview', icon: FiBarChart2, end: true },
-  { to: '/employer/dashboard/post-job', label: 'Post New Job', icon: FiPlusCircle },
-  { to: '/employer/dashboard/jobs', label: 'My Job Postings', icon: FiBriefcase },
-  { to: '/employer/dashboard/applicants', label: 'Applicants Pipeline', icon: FiUsers },
-  { to: '/employer/dashboard/interviews', label: 'Interviews & Trials', icon: FiCalendar },
-  { to: '/employer/dashboard/company', label: 'Company & Profile', icon: FiHome },
+  {
+    to: '/employer/dashboard',
+    label: 'Hiring Overview',
+    icon: FiBarChart2,
+    end: true,
+  },
+  {
+    to: '/employer/dashboard/post-job',
+    label: 'Post New Job',
+    icon: FiPlusCircle,
+  },
+  {
+    to: '/employer/dashboard/jobs',
+    label: 'My Job Postings',
+    icon: FiBriefcase,
+  },
+  {
+    to: '/employer/dashboard/applicants',
+    label: 'Applicants Pipeline',
+    icon: FiUsers,
+  },
+  {
+    to: '/employer/dashboard/interviews',
+    label: 'Interviews & Trials',
+    icon: FiCalendar,
+  },
+  {
+    to: '/employer/dashboard/company',
+    label: 'Company & Profile',
+    icon: FiHome,
+  },
+  {
+    to: '/employer/dashboard/subscription',
+    label: 'Subscription & Billing',
+    icon: FiCreditCard,
+  },
 ];
 
 const EmployerLayout = () => {

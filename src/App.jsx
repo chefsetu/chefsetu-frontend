@@ -51,6 +51,10 @@ import LoginPage from './pages/auth/LoginPage.jsx';
 import JobseekerRegisterPage from './pages/auth/JobseekerRegisterPage.jsx';
 import EmployerRegisterPage from './pages/auth/EmployerRegisterPage.jsx';
 
+// Imports in src/App.jsx:
+import EmployerSubscriptionPage from './pages/employer/EmployerSubscriptionPage.jsx';
+import AdminSubscriptionsPage from './pages/admin/AdminSubscriptionsPage.jsx';
+
 function App() {
   return (
     <AuthProvider>
@@ -82,6 +86,7 @@ function App() {
                     <JobseekerLayout />
                   </ProtectedRoute>
                 }
+                
               >
                 <Route index element={<JobseekerProfilePage />} />
                 <Route path="resume" element={<JobseekerResumeExperiencePage />} />
@@ -89,47 +94,51 @@ function App() {
                 <Route path="interviews" element={<JobseekerInterviewsPage />} />
               </Route>
 
-              {/* Employer Workspace */}
-              <Route
-                path="/employer/dashboard"
-                element={
-                  <ProtectedRoute allowedRoles={['EMPLOYER']}>
-                    <EmployerLayout />
-                  </ProtectedRoute>
-                }
-              >
-                <Route index element={<EmployerOverviewPage />} />
-                <Route path="post-job" element={<EmployerPostJobPage />} />
-                <Route path="jobs" element={<EmployerJobsPage />} />
-                <Route path="applicants" element={<EmployerApplicantsPage />} />
-                <Route path="interviews" element={<EmployerInterviewsPage />} />
-                <Route path="company" element={<EmployerCompanyPage />} />
-              </Route>
+{/* Employer Workspace */}
+<Route
+  path="/employer/dashboard"
+  element={
+    <ProtectedRoute allowedRoles={['EMPLOYER']}>
+      <EmployerLayout />
+    </ProtectedRoute>
+  }
+>
+  <Route index element={<EmployerOverviewPage />} />
+  <Route path="post-job" element={<EmployerPostJobPage />} />
+  <Route path="jobs" element={<EmployerJobsPage />} />
+  <Route path="applicants" element={<EmployerApplicantsPage />} />
+  <Route path="interviews" element={<EmployerInterviewsPage />} />
+  <Route path="company" element={<EmployerCompanyPage />} />
 
-              {/* Admin Workspace */}
-              <Route
-                path="/admin/dashboard"
-                element={
-                  <ProtectedRoute allowedRoles={['ADMIN']}>
-                    <AdminLayout />
-                  </ProtectedRoute>
-                }
-              >
-                <Route index element={<AdminOverviewPage />} />
-                <Route path="post-job" element={<AdminPostJobPage />} />
-                <Route path="jobs" element={<AdminJobsPage />} />
-                <Route path="applications" element={<AdminApplicationsPage />} />
-                <Route path="companies" element={<AdminCompaniesPage />} />
-                <Route path="directory" element={<AdminUsersDirectoryPage />} />
-                <Route path="logs" element={<AdminLogsPage />} />
-              </Route>
+  {/* Add this */}
+  <Route path="subscription" element={<EmployerSubscriptionPage />} />
+</Route>
 
-              {/* Authentication Routes */}
-                <Route path="/login" element={<LoginPage />} />
-                <Route path="/register/jobseeker" element={<JobseekerRegisterPage />} />
-                <Route path="/register/employer" element={<EmployerRegisterPage />} />
+             {/* Admin Workspace */}
+<Route
+  path="/admin/dashboard"
+  element={
+    <ProtectedRoute allowedRoles={['ADMIN']}>
+      <AdminLayout />
+    </ProtectedRoute>
+  }
+>
+  <Route index element={<AdminOverviewPage />} />
+  <Route path="post-job" element={<AdminPostJobPage />} />
+  <Route path="jobs" element={<AdminJobsPage />} />
+  <Route path="applications" element={<AdminApplicationsPage />} />
+  <Route path="companies" element={<AdminCompaniesPage />} />
+  <Route path="directory" element={<AdminUsersDirectoryPage />} />
+  <Route path="logs" element={<AdminLogsPage />} />
+  <Route path="subscriptions" element={<AdminSubscriptionsPage />} />
+</Route>
+                
 
             </Routes>
+
+  
+
+
           </main>
 
           <Footer />

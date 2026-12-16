@@ -2,13 +2,16 @@ import axios from 'axios';
 
 const resolveApiBaseUrl = () => {
   const raw = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/^['"]|['"]$/g, '');
-  if (!raw) return 'https://chefsetu-backend.onrender.com/';
+  // if (!raw) return 'https://chefsetu-backend.onrender.com/';
+
+  if (!raw) return 'http://192.168.0.113:8080';
 
   const withProtocol = /^https?:\/\//i.test(raw) ? raw : `http://${raw}`;
   try {
     return new URL(withProtocol).origin;
   } catch {
-    return 'https://chefsetu-backend.onrender.com/';
+    // return 'https://chefsetu-backend.onrender.com/';
+     return 'http://192.168.0.113:8080';
   }
 };
 

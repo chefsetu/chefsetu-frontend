@@ -255,6 +255,23 @@ const EmployerPostJobPage = () => {
         </div>
       )}
 
+      {errorMsg && (
+      <div className="p-4 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm flex flex-wrap items-center justify-between gap-2">
+        <span className="flex items-center gap-2">
+          <FiAlertCircle className="shrink-0" />
+          <span>{errorMsg}</span>
+        </span>
+        <button
+          type="button"
+          onClick={() => navigate('/employer/dashboard/subscription')}
+          className="px-3.5 py-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-bold rounded-lg"
+        >
+          View / Upgrade Plan →
+        </button>
+      </div>
+      )}
+
+
       <form
         onSubmit={handleSubmit}
         className="bg-white rounded-2xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6"

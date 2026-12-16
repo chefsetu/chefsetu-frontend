@@ -7,6 +7,7 @@ import {
   FiHome,
   FiUsers,
   FiActivity,
+  FiCreditCard,
 } from 'react-icons/fi';
 import { useAuth } from '../../context/AuthContext';
 
@@ -15,6 +16,7 @@ const ADMIN_NAV = [
   { to: '/admin/dashboard/post-job', label: 'Post Job (Admin)', icon: FiPlusCircle },
   { to: '/admin/dashboard/jobs', label: 'Jobs Moderation', icon: FiBriefcase },
   { to: '/admin/dashboard/applications', label: 'Applications', icon: FiClipboard },
+  { to: '/admin/dashboard/subscriptions', label: 'Subscriptions & Payments', icon: FiCreditCard },
   { to: '/admin/dashboard/companies', label: 'Companies Verification', icon: FiHome },
   { to: '/admin/dashboard/directory', label: 'Users & 360° Directory', icon: FiUsers },
   { to: '/admin/dashboard/logs', label: 'Audit & Email Logs', icon: FiActivity },
@@ -25,7 +27,6 @@ const AdminLayout = () => {
 
   return (
     <div className="pt-20 min-h-screen bg-slate-50 flex flex-col lg:flex-row">
-      {/* Executive Admin Sidebar */}
       <aside className="w-full lg:w-72 bg-slate-900 text-white lg:min-h-[calc(100vh-5rem)] lg:sticky lg:top-20 flex-shrink-0 border-b lg:border-b-0 lg:border-r border-slate-800">
         <div className="p-6 border-b border-slate-800">
           <span className="text-[11px] font-bold uppercase tracking-widest text-orange-400">
@@ -59,7 +60,6 @@ const AdminLayout = () => {
         </nav>
       </aside>
 
-      {/* Main Content Canvas */}
       <div className="flex-1 min-w-0 p-6 sm:p-8 lg:p-10">
         <div className="max-w-6xl mx-auto">
           <Outlet />
