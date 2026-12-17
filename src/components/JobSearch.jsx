@@ -1,4 +1,11 @@
-import { FiSearch, FiMapPin, FiBriefcase, FiClock } from 'react-icons/fi';
+import {
+  FiSearch,
+  FiMapPin,
+  FiBriefcase,
+  FiClock,
+  FiChevronDown,
+  FiX,
+} from 'react-icons/fi';
 
 const EXPERIENCE_OPTIONS = [
   { label: 'All Experience', value: '' },
@@ -35,31 +42,45 @@ const JobSearch = ({ filters, setFilters }) => {
     });
   };
 
-  return (
-    <div className="relative z-20 max-w-5xl mx-auto -mt-12 mb-16 px-4">
-      <div className="bg-white rounded-2xl shadow-xl p-4 md:p-6 border border-slate-100 space-y-4">
-        
+  const clearKeyword = () =>
+    setFilters({ ...filters, keyword: '' });
+
+   return (
+    <div className="relative z-20 mx-auto mt-8 mb-10 w-full max-w-5xl px-4 sm:px-6">
+      <div className="space-y-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xl shadow-slate-200/60 md:p-6">
         {/* Top Row: Keyword, Location, Category */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="flex items-center bg-slate-50 rounded-xl px-4 py-3.5 border border-slate-200 focus-within:border-orange-500 focus-within:ring-1 focus-within:ring-orange-500 transition-all">
-            <FiSearch className="text-slate-400 mr-3 text-lg shrink-0" />
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-3 md:gap-4">
+          {/* Keyword */}
+          <div className="flex items-center rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 transition-all focus-within:border-orange-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-orange-500/20">
+            <FiSearch className="mr-3 shrink-0 text-lg text-slate-400" />
             <input
               type="text"
               name="keyword"
               placeholder="Job Title (e.g. Chef, Barista)"
               value={filters.keyword}
               onChange={handleChange}
-              className="bg-transparent w-full outline-none text-slate-700 font-medium placeholder:font-normal"
+              className="w-full bg-transparent text-sm font-medium text-slate-700 outline-none placeholder:font-normal placeholder:text-slate-400"
             />
+            {filters.keyword && (
+              <button
+                type="button"
+                onClick={clearKeyword}
+                aria-label="Clear keyword"
+                className="ml-2 grid h-6 w-6 shrink-0 place-items-center rounded-full text-slate-400 transition hover:bg-slate-200 hover:text-slate-600"
+              >
+                <FiX size={14} />
+              </button>
+            )}
           </div>
 
-          <div className="flex items-center bg-slate-50 rounded-xl px-4 py-3.5 border border-slate-200 focus-within:border-orange-500 transition-all">
-            <FiMapPin className="text-slate-400 mr-3 text-lg shrink-0" />
+          {/* Location */}
+          <div className="relative flex items-center rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 transition-all focus-within:border-orange-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-orange-500/20">
+            <FiMapPin className="mr-3 shrink-0 text-lg text-slate-400" />
             <select
               name="location"
               value={filters.location}
               onChange={handleChange}
-              className="bg-transparent w-full outline-none text-slate-700 font-medium cursor-pointer appearance-none"
+              className="w-full cursor-pointer appearance-none bg-transparent pr-6 text-sm font-medium text-slate-700 outline-none"
             >
               <option value="">All Locations</option>
               <option value="Hyderabad">Hyderabad</option>
@@ -75,15 +96,20 @@ const JobSearch = ({ filters, setFilters }) => {
               <option value="Visakhapatnam">Visakhapatnam</option>
               <option value="Tirupati">Tirupati</option>
             </select>
+            <FiChevronDown
+              size={16}
+              className="pointer-events-none absolute right-3.5 text-slate-400"
+            />
           </div>
 
-          <div className="flex items-center bg-slate-50 rounded-xl px-4 py-3.5 border border-slate-200 focus-within:border-orange-500 transition-all">
-            <FiBriefcase className="text-slate-400 mr-3 text-lg shrink-0" />
+          {/* Category */}
+          <div className="relative flex items-center rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5 transition-all focus-within:border-orange-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-orange-500/20">
+            <FiBriefcase className="mr-3 shrink-0 text-lg text-slate-400" />
             <select
               name="category"
               value={filters.category}
               onChange={handleChange}
-              className="bg-transparent w-full outline-none text-slate-700 font-medium cursor-pointer appearance-none"
+              className="w-full cursor-pointer appearance-none bg-transparent pr-6 text-sm font-medium text-slate-700 outline-none"
             >
               {CATEGORY_OPTIONS.map((cat) => (
                 <option key={cat.value} value={cat.value}>
@@ -91,14 +117,18 @@ const JobSearch = ({ filters, setFilters }) => {
                 </option>
               ))}
             </select>
+            <FiChevronDown
+              size={16}
+              className="pointer-events-none absolute right-3.5 text-slate-400"
+            />
           </div>
         </div>
 
         {/* Bottom Row: Experience Filter Buttons */}
-        <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100">
-          <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400 mr-2">
-            <FiClock className="text-sm" />
-            Experience:
+        <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">
+          <span className="mr-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <FiClock size={13} />
+            Experience
           </span>
 
           {EXPERIENCE_OPTIONS.map((option) => {
@@ -108,10 +138,10 @@ const JobSearch = ({ filters, setFilters }) => {
                 key={option.value}
                 type="button"
                 onClick={() => handleExperienceClick(option.value)}
-                className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all cursor-pointer border ${
+                className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all sm:px-4 sm:text-sm ${
                   isActive
-                    ? 'bg-orange-500 text-white border-orange-500 shadow-sm'
-                    : 'bg-slate-50 text-slate-600 border-slate-200 hover:border-orange-300 hover:text-orange-600'
+                    ? 'border-orange-500 bg-orange-500 text-white shadow-sm shadow-orange-200'
+                    : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-orange-300 hover:bg-orange-50 hover:text-orange-600'
                 }`}
               >
                 {option.label}
@@ -119,7 +149,6 @@ const JobSearch = ({ filters, setFilters }) => {
             );
           })}
         </div>
-
       </div>
     </div>
   );

@@ -10,9 +10,110 @@ import {
   FiTrash2,
   FiSmartphone,
   FiFileText,
+  FiCalendar,
+  FiArrowRight,
+  FiCheck,
 } from 'react-icons/fi';
 import { subscriptionApi } from '../../api/subscriptionApi';
 import { extractApiError } from '../../utils/errorHandler';
+
+/* ------------------------- Static Plan Visual Data ------------------------- */
+
+const STATIC_PLAN_CARDS = [
+  {
+    key: 'QUARTERLY',
+    matchDays: 90,
+    matchPrice: 2499,
+    displayName: 'Quarterly Plan',
+    validityLabel: '90 Days',
+    description: 'Ideal for growing your chef hiring needs.',
+    pillClass: 'bg-slate-100 text-slate-800',
+    badge: null,
+    borderClass: 'border-slate-200',
+    features: [
+      '1 Job Post Activations',
+      'Up to 25 Applications',
+      '100 Chef Profile Views',
+      'Premium Job Posting',
+      'Priority Candidate Visibility',
+      'Access to Chef Resume Database',
+    ],
+    ctaLabel: 'Choose Quarterly Plan',
+  },
+  {
+    key: 'HALF_YEARLY',
+    matchDays: 180,
+    matchPrice: 4499,
+    displayName: 'Half-Yearly Plan',
+    validityLabel: '180 Days',
+    description: 'Best Value for hotels, restaurants & resorts.',
+    pillClass: 'bg-orange-50/90 text-slate-900 border border-orange-100',
+    badge: { text: 'MOST POPULAR', type: 'popular' },
+    borderClass: 'border-orange-500',
+    features: [
+      '3 Job Post Activations',
+      'Up to 50 Applications',
+      '250 Chef Profile Views',
+      'Premium Job Posting',
+      'Priority Candidate Visibility',
+      'Access to Chef Resume Database',
+      'Multiple Chef Position Requirements',
+    ],
+    ctaLabel: 'Choose Half-Yearly Plan',
+  },
+  {
+    key: 'ANNUAL',
+    matchDays: 365,
+    matchPrice: 7999,
+    displayName: 'Annual Plan',
+    validityLabel: '365 Days',
+    description: 'For hotels, resorts & restaurant chains.',
+    pillClass: 'bg-slate-100 text-slate-800',
+    badge: { text: '★ Great Savings', type: 'savings' },
+    borderClass: 'border-slate-200',
+    features: [
+      '10 Job Post Activations',
+      'Up to 500 Applications',
+      '1,000 Chef Profile Views',
+      'Premium Job Posting',
+      'Priority Candidate Visibility',
+      'Access to Chef Resume Database',
+      'Multiple Chef Position Requirements',
+      'Advanced Candidate Search',
+      'Dedicated Hiring Support',
+      'Job Performance Tracking',
+      'Pan-India Chef Recruitment',
+      '12 Months Platform Access',
+    ],
+    ctaLabel: 'Choose Annual Plan',
+  },
+];
+
+const getPlanVisualConfig = (plan, index) => {
+  const days = Number(plan?.validityDays || 0);
+  const price = Number(plan?.priceAmount || 0);
+  const code = String(plan?.code || '').toUpperCase();
+  const name = String(plan?.name || '').toUpperCase();
+
+  const matched =
+    STATIC_PLAN_CARDS.find(
+      (cfg) =>
+        cfg.matchDays === days ||
+        cfg.matchPrice === price ||
+        code.includes(cfg.key) ||
+        name.includes(cfg.key.replace('_', ' '))
+    ) || STATIC_PLAN_CARDS[index % STATIC_PLAN_CARDS.length];
+
+  return {
+    ...matched,
+    displayName: plan?.name || matched.displayName,
+    validityDays: days || matched.matchDays,
+    validityLabel: `${days || matched.matchDays} Days`,
+    priceAmount: price || matched.matchPrice,
+  };
+};
+
+/* --------------------------------- Page --------------------------------- */
 
 const EmployerSubscriptionPage = () => {
   const [activeTab, setActiveTab] = useState('plans'); // 'plans' | 'my-subscription' | 'payments'
@@ -36,29 +137,37 @@ const EmployerSubscriptionPage = () => {
   const loadSubscriptionWorkspace = useCallback(async () => {
     setLoading(true);
     try {
-      const [statusRes, plansRes, historyRes, paymentsRes] = await Promise.allSettled([
-        subscriptionApi.getMyStatus(),
-        subscriptionApi.getAvailablePlans(),
-        subscriptionApi.getMyHistory(),
-        subscriptionApi.getMyPayments({ page: 0, size: 20 }),
-      ]);
+      const [statusRes, plansRes, historyRes, paymentsRes] =
+        await Promise.allSettled([
+          subscriptionApi.getMyStatus(),
+          subscriptionApi.getAvailablePlans(),
+          subscriptionApi.getMyHistory(),
+          subscriptionApi.getMyPayments({ page: 0, size: 20 }),
+        ]);
 
       if (statusRes.status === 'fulfilled') setStatusData(statusRes.value);
+
       if (plansRes.status === 'fulfilled') {
         const sorted = [...(plansRes.value || [])].sort(
           (a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0)
         );
         setPlans(sorted);
       } else if (plansRes.reason) {
-        // E.g. if employer is awaiting admin company approval before viewing plans
         setBanner({
           type: 'error',
-          text: extractApiError(plansRes.reason, 'Unable to load subscription plans.'),
+          text: extractApiError(
+            plansRes.reason,
+            'Unable to load subscription plans.'
+          ),
         });
       }
 
-      if (historyRes.status === 'fulfilled') setSubHistory(historyRes.value || []);
-      if (paymentsRes.status === 'fulfilled') setPayments(paymentsRes.value?.content || []);
+      if (historyRes.status === 'fulfilled') {
+        setSubHistory(historyRes.value || []);
+      }
+      if (paymentsRes.status === 'fulfilled') {
+        setPayments(paymentsRes.value?.content || []);
+      }
     } finally {
       setLoading(false);
     }
@@ -68,8 +177,8 @@ const EmployerSubscriptionPage = () => {
     loadSubscriptionWorkspace();
   }, [loadSubscriptionWorkspace]);
 
-  const handleSelectPlan = (plan) => {
-    setSelectedPlan(plan);
+  const handleSelectPlan = (plan, visual) => {
+    setSelectedPlan({ ...plan, ...visual });
     setBanner({ type: '', text: '' });
   };
 
@@ -80,7 +189,8 @@ const EmployerSubscriptionPage = () => {
     setUploadingFiles(true);
     setBanner({ type: '', text: '' });
     try {
-      const newlyUploaded = await subscriptionApi.uploadPaymentScreenshots(fileList);
+      const newlyUploaded =
+        await subscriptionApi.uploadPaymentScreenshots(fileList);
       setUploadedScreenshots((prev) => [...prev, ...newlyUploaded]);
       setBanner({
         type: 'success',
@@ -89,7 +199,10 @@ const EmployerSubscriptionPage = () => {
     } catch (err) {
       setBanner({
         type: 'error',
-        text: extractApiError(err, 'Failed to upload payment screenshot(s).'),
+        text: extractApiError(
+          err,
+          'Failed to upload payment screenshot(s).'
+        ),
       });
     } finally {
       setUploadingFiles(false);
@@ -106,7 +219,10 @@ const EmployerSubscriptionPage = () => {
     if (!selectedPlan) return;
 
     if (utrTransactionId.trim().length < 6) {
-      setBanner({ type: 'error', text: 'UTR / Transaction ID must be at least 6 characters.' });
+      setBanner({
+        type: 'error',
+        text: 'UTR / Transaction ID must be at least 6 characters.',
+      });
       return;
     }
     if (uploadedScreenshots.length === 0) {
@@ -147,31 +263,33 @@ const EmployerSubscriptionPage = () => {
     }
   };
 
-const activeSub = statusData?.activeSubscription;
-const qrUrl = `${import.meta.env.BASE_URL}phonepe-qr.jpeg`;
-const merchantName = 'ChefSetu';
+  const activeSub = statusData?.activeSubscription;
+  const qrUrl = `${import.meta.env.BASE_URL}phonepe-qr.jpeg`;
+  const merchantName = 'ChefSetu';
 
   return (
     <div className="space-y-8">
-      {/* Page Header */}
+      {/* ==================== PAGE HEADER ==================== */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
             Subscription Plans &amp; Hiring Quotas
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            Upgrade your hiring capacity via PhonePe UPI and track active job post &amp; chef view limits
+            Upgrade your hiring capacity via PhonePe UPI and track active job
+            post &amp; chef view limits
           </p>
         </div>
 
         {activeSub && (
           <div className="px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
-            Active Plan: {activeSub.planName} ({activeSub.daysRemaining ?? 0} days left)
+            Active Plan: {activeSub.planName} ({activeSub.daysRemaining ?? 0}{' '}
+            days left)
           </div>
         )}
       </div>
 
-      {/* Admin Approval / Status Notice */}
+      {/* ==================== NOTICES ==================== */}
       {statusData && !statusData.adminApproved && (
         <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-sm">
           <strong>Account Approval Pending:</strong>{' '}
@@ -184,7 +302,8 @@ const merchantName = 'ChefSetu';
         <div className="p-4 rounded-2xl bg-blue-50 border border-blue-200 text-blue-900 text-sm flex items-center gap-2">
           <FiClock className="shrink-0" />
           <span>
-            You have a payment request currently under <strong>PENDING VERIFICATION</strong>.
+            You have a payment request currently under{' '}
+            <strong>PENDING VERIFICATION</strong>.
           </span>
         </div>
       )}
@@ -204,19 +323,31 @@ const merchantName = 'ChefSetu';
           <button
             type="button"
             onClick={() => setBanner({ type: '', text: '' })}
-            className="text-xs font-bold underline"
+            className="text-xs font-bold underline cursor-pointer"
           >
             Dismiss
           </button>
         </div>
       )}
 
-      {/* Navigation Tabs */}
+      {/* ==================== TABS ==================== */}
       <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
         {[
-          { id: 'plans', label: 'Subscription Plans & PhonePe Pay', icon: FiCreditCard },
-          { id: 'my-subscription', label: 'My Subscription & Quotas', icon: FiBriefcase },
-          { id: 'payments', label: `Payment History (${payments.length})`, icon: FiFileText },
+          {
+            id: 'plans',
+            label: 'Subscription Plans & PhonePe Pay',
+            icon: FiCreditCard,
+          },
+          {
+            id: 'my-subscription',
+            label: 'My Subscription & Quotas',
+            icon: FiBriefcase,
+          },
+          {
+            id: 'payments',
+            label: `Payment History (${payments.length})`,
+            icon: FiFileText,
+          },
         ].map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
@@ -225,7 +356,7 @@ const merchantName = 'ChefSetu';
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all ${
+              className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold transition-all cursor-pointer ${
                 active
                   ? 'bg-slate-900 text-white shadow-sm'
                   : 'bg-white text-slate-600 border border-slate-200 hover:border-orange-400 hover:text-orange-600'
@@ -247,83 +378,114 @@ const merchantName = 'ChefSetu';
             </div>
           ) : plans.length === 0 ? (
             <div className="bg-white p-12 rounded-2xl border border-slate-200 text-center text-slate-500">
-              No active plans available right now. Ensure your employer company is approved by Admin.
+              No active plans available right now. Ensure your employer company
+              is approved by Admin.
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {plans.map((plan) => {
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch pt-3">
+              {plans.map((plan, index) => {
+                const visual = getPlanVisualConfig(plan, index);
                 const isSelected = selectedPlan?.id === plan.id;
-                const isPopular = plan.code?.toUpperCase().includes('PRO') || Number(plan.priceAmount) === 999;
+                const isPopular = visual.badge?.type === 'popular';
 
                 return (
                   <div
                     key={plan.id}
-                    className={`bg-white rounded-2xl p-6 sm:p-7 border-2 transition-all flex flex-col justify-between shadow-sm ${
+                    className={`relative bg-white rounded-3xl p-6 sm:p-7 pt-8 flex flex-col justify-between transition-all duration-200 shadow-[0_2px_12px_rgba(15,23,42,0.06)] hover:shadow-[0_8px_25px_rgba(249,115,22,0.12)] border-2 ${
                       isSelected
-                        ? 'border-orange-500 ring-2 ring-orange-500/20'
+                        ? 'border-orange-500 ring-4 ring-orange-500/15'
                         : isPopular
-                          ? 'border-slate-900'
-                          : 'border-slate-200'
+                          ? 'border-orange-500'
+                          : visual.borderClass
                     }`}
                   >
+                    {/* Top Ribbon Badges */}
+                    {visual.badge?.type === 'popular' && (
+                      <span className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-orange-500 text-white text-[11px] font-extrabold uppercase tracking-wider shadow-sm">
+                        {visual.badge.text}
+                      </span>
+                    )}
+
+                    {visual.badge?.type === 'savings' && (
+                      <span className="absolute top-0 right-0 px-3.5 py-1.5 rounded-tr-[22px] rounded-bl-2xl bg-slate-900 text-white text-[11px] font-bold shadow-sm">
+                        {visual.badge.text}
+                      </span>
+                    )}
+
                     <div>
-                      <div className="flex items-center justify-between gap-2 mb-2">
-                        <h3 className="text-xl font-extrabold text-slate-900">{plan.name}</h3>
-                        {isPopular && (
-                          <span className="text-[11px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-700">
-                            Popular
+                      {/* Calendar Icon + Plan Name + Days */}
+                      <div className="flex items-center gap-3 mb-6 pb-4 border-b border-slate-100">
+                        <div className="relative shrink-0">
+                          <div className="w-12 h-12 rounded-2xl bg-slate-900/5 flex items-center justify-center text-slate-900">
+                            <FiCalendar size={28} strokeWidth={2.2} />
+                          </div>
+                          <span className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-orange-500 text-white flex items-center justify-center shadow-sm">
+                            <FiClock size={11} strokeWidth={2.5} />
                           </span>
-                        )}
+                        </div>
+                        <div>
+                          <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 leading-tight">
+                            {visual.displayName}
+                          </h3>
+                          <p className="text-sm font-medium text-slate-500 mt-0.5">
+                            {visual.validityLabel}
+                          </p>
+                        </div>
                       </div>
 
-                      <p className="text-xs text-slate-500 mb-5 min-h-[32px]">
-                        {plan.description || 'Hospitality recruitment plan with verified candidate access'}
-                      </p>
-
-                      <div className="mb-6">
-                        <span className="text-3xl font-black text-slate-900">
-                          ₹{Number(plan.priceAmount).toLocaleString('en-IN')}
-                        </span>
-                        <span className="text-xs font-semibold text-slate-500">
-                          {' '}
-                          / {plan.validityDays} days
-                        </span>
+                      {/* Price */}
+                      <div className="text-center mb-5">
+                        <div className="text-4xl sm:text-[42px] font-black text-slate-900 tracking-tight leading-none">
+                          ₹
+                          {Number(visual.priceAmount).toLocaleString('en-IN')}
+                        </div>
+                        <div className="text-sm font-bold text-slate-600 mt-2">
+                          / {visual.validityLabel}
+                        </div>
                       </div>
 
-                      <ul className="space-y-3 text-sm text-slate-700 border-t border-slate-100 pt-5 mb-6">
-                        <li className="flex items-center gap-2.5">
-                          <FiClock className="text-orange-500 shrink-0" />
-                          <span>
-                            Validity: <strong>{plan.validityDays} Days</strong>
-                          </span>
-                        </li>
-                        <li className="flex items-center gap-2.5">
-                          <FiBriefcase className="text-orange-500 shrink-0" />
-                          <span>
-                            Job Post Limit: <strong>{plan.maxJobPosts} Active Posts</strong>
-                          </span>
-                        </li>
-                        <li className="flex items-center gap-2.5">
-                          <FiUsers className="text-orange-500 shrink-0" />
-                          <span>
-                            Chef Profile Views:{' '}
-                            <strong>{plan.maxChefProfileViews} Unique Profiles</strong>
-                          </span>
-                        </li>
+                      {/* Description Pill */}
+                      <div
+                        className={`rounded-xl px-4 py-2.5 text-center text-xs sm:text-[13px] font-semibold leading-snug mb-5 ${visual.pillClass}`}
+                      >
+                        {visual.description}
+                      </div>
+
+                      {/* Static Feature List */}
+                      <ul className="space-y-2.5 text-[13px] font-medium text-slate-700">
+                        {visual.features.map((feature, idx) => (
+                          <li
+                            key={idx}
+                            className="flex items-start gap-2.5 leading-snug"
+                          >
+                            <FiCheck
+                              size={16}
+                              strokeWidth={3}
+                              className="text-orange-500 shrink-0 mt-0.5"
+                            />
+                            <span>{feature}</span>
+                          </li>
+                        ))}
                       </ul>
                     </div>
 
+                    {/* CTA Button */}
                     <button
                       type="button"
                       disabled={statusData && !statusData.adminApproved}
-                      onClick={() => handleSelectPlan(plan)}
-                      className={`w-full py-3 rounded-xl font-bold text-sm transition-colors disabled:opacity-50 ${
+                      onClick={() => handleSelectPlan(plan, visual)}
+                      className={`mt-7 w-full py-3.5 px-4 rounded-xl font-extrabold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-md ${
                         isSelected
-                          ? 'bg-orange-500 text-white'
-                          : 'bg-slate-900 hover:bg-orange-500 text-white'
+                          ? 'bg-slate-900 text-white shadow-slate-900/20'
+                          : 'bg-orange-500 hover:bg-orange-600 text-white shadow-orange-500/25 active:scale-[0.99]'
                       }`}
                     >
-                      {isSelected ? 'Selected — Complete Payment Below' : `Select ${plan.name}`}
+                      <span>
+                        {isSelected
+                          ? 'Selected — Complete Payment Below'
+                          : visual.ctaLabel}
+                      </span>
+                      <FiArrowRight size={16} />
                     </button>
                   </div>
                 );
@@ -331,7 +493,7 @@ const merchantName = 'ChefSetu';
             </div>
           )}
 
-          {/* PHONEPE QR & MULTI-SCREENSHOT UPLOAD CHECKOUT */}
+          {/* ==================== PHONEPE QR & CHECKOUT ==================== */}
           {selectedPlan && (
             <div className="bg-white rounded-2xl p-6 sm:p-8 border-2 border-orange-500 shadow-lg space-y-6">
               <div className="border-b border-slate-100 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -340,14 +502,15 @@ const merchantName = 'ChefSetu';
                     PhonePe UPI Payment Verification
                   </span>
                   <h2 className="text-xl font-extrabold text-slate-900 mt-0.5">
-                    Pay ₹{Number(selectedPlan.priceAmount).toLocaleString('en-IN')} for{' '}
-                    {selectedPlan.name} Plan
+                    Pay ₹
+                    {Number(selectedPlan.priceAmount).toLocaleString('en-IN')}{' '}
+                    for {selectedPlan.displayName}
                   </h2>
                 </div>
                 <button
                   type="button"
                   onClick={() => setSelectedPlan(null)}
-                  className="text-xs font-bold text-slate-500 hover:text-slate-800 underline"
+                  className="text-xs font-bold text-slate-500 hover:text-slate-800 underline cursor-pointer"
                 >
                   Change Plan
                 </button>
@@ -360,24 +523,36 @@ const merchantName = 'ChefSetu';
                     <FiSmartphone /> Scan &amp; Pay via PhonePe / UPI
                   </div>
 
-                    <img
-                      src={qrUrl}
-                      alt="ChefSetu PhonePe QR Code"
-                      onError={(e) => {
-                        console.error('QR image failed to load:', e.currentTarget.src);
-                      }}
-                      className="w-56 h-56 mx-auto object-contain rounded-xl border border-slate-200 bg-white p-2 shadow-sm"
-                    />
+                  <img
+                    src={qrUrl}
+                    alt="ChefSetu PhonePe QR Code"
+                    onError={(e) => {
+                      console.error(
+                        'QR image failed to load:',
+                        e.currentTarget.src
+                      );
+                    }}
+                    className="w-56 h-56 mx-auto object-contain rounded-xl border border-slate-200 bg-white p-2 shadow-sm"
+                  />
 
-                  <p className="text-sm font-bold text-slate-900">{merchantName}</p>
+                  <p className="text-sm font-bold text-slate-900">
+                    {merchantName}
+                  </p>
                   <p className="text-xs text-slate-600">
-                    Amount: <strong>₹{Number(selectedPlan.priceAmount).toLocaleString('en-IN')}</strong>{' '}
-                    ({selectedPlan.validityDays} Days Validity)
+                    Amount:{' '}
+                    <strong>
+                      ₹
+                      {Number(selectedPlan.priceAmount).toLocaleString('en-IN')}
+                    </strong>{' '}
+                    ({selectedPlan.validityLabel} Validity)
                   </p>
                 </div>
 
-                {/* Right: Multi-Screenshot Upload & UTR Submission Form */}
-                <form onSubmit={handleSubmitPaymentRequest} className="lg:col-span-7 space-y-5">
+                {/* Right: Multi-Screenshot Upload & UTR Form */}
+                <form
+                  onSubmit={handleSubmitPaymentRequest}
+                  className="lg:col-span-7 space-y-5"
+                >
                   <div>
                     <label className="block text-sm font-bold text-slate-800 mb-1.5">
                       Step 1: Upload Payment Screenshot(s) *
@@ -390,7 +565,8 @@ const merchantName = 'ChefSetu';
                           : 'Click to select one or multiple screenshots'}
                       </span>
                       <span className="text-xs text-slate-500">
-                        PNG, JPG, WEBP supported • Individual upload timestamps are recorded
+                        PNG, JPG, WEBP supported • Individual upload timestamps
+                        are recorded
                       </span>
                       <input
                         type="file"
@@ -402,7 +578,7 @@ const merchantName = 'ChefSetu';
                       />
                     </label>
 
-                    {/* Uploaded Screenshots Preview with Timestamps */}
+                    {/* Uploaded Screenshots Preview */}
                     {uploadedScreenshots.length > 0 && (
                       <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
                         {uploadedScreenshots.map((shot) => (
@@ -429,13 +605,14 @@ const merchantName = 'ChefSetu';
                                 {shot.originalFileName}
                               </p>
                               <p className="text-[11px] text-emerald-700 font-medium">
-                                Uploaded: {new Date(shot.uploadedAt).toLocaleString()}
+                                Uploaded:{' '}
+                                {new Date(shot.uploadedAt).toLocaleString()}
                               </p>
                             </div>
                             <button
                               type="button"
                               onClick={() => handleRemoveScreenshot(shot.id)}
-                              className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg"
+                              className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg cursor-pointer"
                               title="Remove screenshot"
                             >
                               <FiTrash2 size={14} />
@@ -464,7 +641,10 @@ const merchantName = 'ChefSetu';
 
                   <div>
                     <label className="block text-sm font-bold text-slate-800 mb-1.5">
-                      Remarks <span className="text-slate-400 font-normal">(Optional)</span>
+                      Remarks{' '}
+                      <span className="text-slate-400 font-normal">
+                        (Optional)
+                      </span>
                     </label>
                     <input
                       type="text"
@@ -479,7 +659,7 @@ const merchantName = 'ChefSetu';
                   <button
                     type="submit"
                     disabled={submittingPayment || uploadingFiles}
-                    className="w-full py-3.5 bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-white font-bold rounded-xl text-sm shadow-md transition-colors"
+                    className="w-full py-3.5 bg-orange-500 hover:bg-orange-600 disabled:opacity-60 text-white font-bold rounded-xl text-sm shadow-md transition-colors cursor-pointer"
                   >
                     {submittingPayment
                       ? 'Submitting Payment Request...'
@@ -506,9 +686,12 @@ const merchantName = 'ChefSetu';
                     {activeSub.planName} ({activeSub.planCode})
                   </h2>
                   <p className="text-xs text-slate-500 mt-1">
-                    Valid from {new Date(activeSub.startsAt).toLocaleDateString()} to{' '}
-                    <strong>{new Date(activeSub.expiresAt).toLocaleDateString()}</strong> (
-                    {activeSub.daysRemaining ?? 0} days remaining)
+                    Valid from{' '}
+                    {new Date(activeSub.startsAt).toLocaleDateString()} to{' '}
+                    <strong>
+                      {new Date(activeSub.expiresAt).toLocaleDateString()}
+                    </strong>{' '}
+                    ({activeSub.daysRemaining ?? 0} days remaining)
                   </p>
                 </div>
 
@@ -533,7 +716,12 @@ const merchantName = 'ChefSetu';
                       style={{
                         width: `${
                           activeSub.maxJobPosts > 0
-                            ? Math.min(100, (activeSub.usedJobPosts / activeSub.maxJobPosts) * 100)
+                            ? Math.min(
+                                100,
+                                (activeSub.usedJobPosts /
+                                  activeSub.maxJobPosts) *
+                                  100
+                              )
                             : 0
                         }%`,
                       }}
@@ -545,7 +733,8 @@ const merchantName = 'ChefSetu';
                   <div className="flex justify-between text-xs font-bold text-slate-600">
                     <span>CHEF PROFILE VIEW QUOTA</span>
                     <span>
-                      {activeSub.usedChefProfileViews} / {activeSub.maxChefProfileViews} Viewed (
+                      {activeSub.usedChefProfileViews} /{' '}
+                      {activeSub.maxChefProfileViews} Viewed (
                       {activeSub.remainingChefProfileViews} left)
                     </span>
                   </div>
@@ -557,7 +746,8 @@ const merchantName = 'ChefSetu';
                           activeSub.maxChefProfileViews > 0
                             ? Math.min(
                                 100,
-                                (activeSub.usedChefProfileViews / activeSub.maxChefProfileViews) *
+                                (activeSub.usedChefProfileViews /
+                                  activeSub.maxChefProfileViews) *
                                   100
                               )
                             : 0
@@ -570,14 +760,17 @@ const merchantName = 'ChefSetu';
             </div>
           ) : (
             <div className="bg-white rounded-2xl p-10 border border-slate-200 text-center space-y-3">
-              <p className="text-slate-700 font-bold">No Active Subscription Found</p>
+              <p className="text-slate-700 font-bold">
+                No Active Subscription Found
+              </p>
               <p className="text-xs text-slate-500">
-                Select a plan from the Plans tab to unlock job posting and chef profile viewing quotas.
+                Select a plan from the Plans tab to unlock job posting and chef
+                profile viewing quotas.
               </p>
               <button
                 type="button"
                 onClick={() => setActiveTab('plans')}
-                className="px-5 py-2.5 bg-orange-500 text-white text-xs font-bold rounded-xl"
+                className="px-5 py-2.5 bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold rounded-xl cursor-pointer"
               >
                 Choose a Plan
               </button>
@@ -596,9 +789,12 @@ const merchantName = 'ChefSetu';
                   className="p-4 rounded-xl bg-slate-50 border border-slate-100 text-xs flex flex-wrap items-center justify-between gap-2"
                 >
                   <div>
-                    <strong className="text-slate-900 text-sm">{sub.planName}</strong> • ₹
-                    {Number(sub.priceAmount).toLocaleString('en-IN')} • {sub.maxJobPosts} Jobs /{' '}
-                    {sub.maxChefProfileViews} Profile Views
+                    <strong className="text-slate-900 text-sm">
+                      {sub.planName}
+                    </strong>{' '}
+                    • ₹{Number(sub.priceAmount).toLocaleString('en-IN')} •{' '}
+                    {sub.maxJobPosts} Jobs / {sub.maxChefProfileViews} Profile
+                    Views
                   </div>
                   <div className="flex items-center gap-3">
                     <span className="text-slate-500">
@@ -633,7 +829,8 @@ const merchantName = 'ChefSetu';
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-extrabold text-slate-900">
-                        {pay.planName} — ₹{Number(pay.amountExpected).toLocaleString('en-IN')}
+                        {pay.planName} — ₹
+                        {Number(pay.amountExpected).toLocaleString('en-IN')}
                       </h3>
                       <span
                         className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${
@@ -648,7 +845,11 @@ const merchantName = 'ChefSetu';
                       </span>
                     </div>
                     <p className="text-xs text-slate-600 mt-1">
-                      UTR: <strong className="font-mono">{pay.utrTransactionId}</strong> • Submitted:{' '}
+                      UTR:{' '}
+                      <strong className="font-mono">
+                        {pay.utrTransactionId}
+                      </strong>{' '}
+                      • Submitted:{' '}
                       {new Date(pay.submittedAt).toLocaleString()}
                     </p>
                   </div>
