@@ -160,10 +160,14 @@ const pickLatestResume = (docs = []) => {
 const getCareerSnapshot = (profile) => ({
   primaryRoleTitle: profile?.primaryRoleTitle || '',
   hospitalityCategory: profile?.hospitalityCategory || 'CULINARY',
-  cuisineSpecialtiesInput: (profile?.cuisineSpecialties || []).join(', '),
+  cuisineSpecialtiesInput: Array.isArray(profile?.cuisineSpecialties)
+  ? profile.cuisineSpecialties.join(', ')
+  : '',
   totalExperienceYears: profile?.totalExperienceYears ?? 0,
   currentCity: profile?.currentCity || profile?.city || '',
-  preferredLocationsInput: (profile?.preferredLocations || []).join(', '),
+  preferredLocationsInput: Array.isArray(profile?.preferredLocations)
+  ? profile.preferredLocations.join(', ')
+  : '',
   currentSalaryMonthly: profile?.currentSalaryMonthly ?? '',
   expectedSalaryMonthly: profile?.expectedSalaryMonthly ?? '',
   currency: profile?.currency || 'INR',
@@ -336,7 +340,13 @@ const buildMergedProfile = (userProfile, careerProfile) => {
 /* ----------------------------- Component ----------------------------- */
 
 const JobseekerProfilePage = () => {
-  const { careerProfile, userProfile, reloadCandidateWorkspace } = useOutletContext();
+  const outletContext = useOutletContext() || {};
+
+const {
+  careerProfile = {},
+  userProfile = {},
+  reloadCandidateWorkspace = async () => {},
+} = outletContext;
 
   const [banner, setBanner] = useState({ type: '', text: '' });
   const [savingCareer, setSavingCareer] = useState(false);
@@ -379,7 +389,11 @@ const JobseekerProfilePage = () => {
     });
 
     const pageData = res?.data?.data ?? res?.data ?? res;
-    const content = pageData?.content || [];
+    const content = Array.isArray(pageData?.content)
+  ? pageData.content
+  : Array.isArray(pageData)
+    ? pageData
+    : [];
 
     // Latest resume
     setLatestResume(pickLatestResume(content));
@@ -416,6 +430,42 @@ const JobseekerProfilePage = () => {
   useEffect(() => {
     fetchLatestResume();
   }, [fetchLatestResume, profile.userId]);
+
+  const handleViewLatestResume = async () => {
+  if (!latestResume?.id) {
+    setBanner({
+      type: 'error',
+      text: 'Resume document not found.',
+    });
+    return;
+  }
+
+  setOpeningResume(true);
+
+  try {
+    const response = await documentsApi.getDownloadUrl(latestResume.id);
+
+    const downloadUrl =
+      response?.data?.downloadUrl ||
+      response?.downloadUrl ||
+      response?.data?.data?.downloadUrl;
+
+    if (!downloadUrl) {
+      throw new Error('Resume download URL not available.');
+    }
+
+    window.open(downloadUrl, '_blank', 'noopener,noreferrer');
+  } catch (error) {
+    console.error('Failed to open resume:', error);
+
+    setBanner({
+      type: 'error',
+      text: extractApiError(error, 'Unable to open resume.'),
+    });
+  } finally {
+    setOpeningResume(false);
+  }
+};
 
   const handleProfilePhotoUpload = async (e) => {
   const file = e.target.files?.[0];
@@ -582,18 +632,32 @@ const JobseekerProfilePage = () => {
     Math.max(0, Number(profile.profileCompletionPercentage ?? 0))
   );
 
-  const cuisineList = (profile.cuisineSpecialties || []).filter(Boolean);
-  const preferredCitiesList = (profile.preferredLocations || []).filter(Boolean);
-  const experiences = profile.experiences || [];
-  const educations = profile.educations || [];
-  const skills = profile.skills || [];
+  const cuisineList = Array.isArray(profile.cuisineSpecialties)
+  ? profile.cuisineSpecialties.filter(Boolean)
+  : [];
+
+const preferredCitiesList = Array.isArray(profile.preferredLocations)
+  ? profile.preferredLocations.filter(Boolean)
+  : [];
+
+const experiences = Array.isArray(profile.experiences)
+  ? profile.experiences
+  : [];
+
+const educations = Array.isArray(profile.educations)
+  ? profile.educations
+  : [];
+
+const skills = Array.isArray(profile.skills)
+  ? profile.skills
+  : [];
 
   return (
     <div className="space-y-8">
       {/* ============ PAGE HEADER ============ */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+          <h1 className="text-2xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
             Hospitality Career Profile
           </h1>
           <p className="text-sm text-slate-500 mt-1">
@@ -640,35 +704,37 @@ const JobseekerProfilePage = () => {
             {/* Left: avatar + name */}
             <div className="flex flex-col sm:flex-row sm:items-start gap-4">
 
-                            {/* Avatar */}
-                            <div className="relative shrink-0 -mt-10 sm:-mt-12">
+              {/* Avatar + Upload Photo */}
+              <div className="shrink-0 -mt-10 sm:-mt-12 flex flex-col items-center">
 
-                {/* Profile Image */}
-                <div className="p-1 rounded-full bg-white shadow-md">
-                  {profilePhotoUrl || profile.profilePhotoUrl ? (
-                    <img
-                      src={profilePhotoUrl || profile.profilePhotoUrl}
-                      alt={profile.fullName}
-                      className="w-20 h-20 sm:w-24 sm:h-24 rounded-full object-cover border-2 border-white"
-                    />
-                  ) : (
-                    <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-br from-orange-100 to-amber-100 text-orange-700 font-extrabold text-2xl flex items-center justify-center">
-                      {getInitials(profile.fullName)}
-                    </div>
-                  )}
+                {/* Profile Image and Availability Dot */}
+                <div className="relative">
+                  <div className="p-1 rounded-full bg-white shadow-md">
+                    {profilePhotoUrl || profile.profilePhotoUrl ? (
+                      <img
+                        src={profilePhotoUrl || profile.profilePhotoUrl}
+                        alt={profile.fullName}
+                        className="w-20 h-20 sm:w-24 sm:h-24 rounded-full object-cover border-2 border-white"
+                      />
+                    ) : (
+                      <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-br from-orange-100 to-amber-100 text-orange-700 font-extrabold text-2xl flex items-center justify-center">
+                        {getInitials(profile.fullName)}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Availability Indicator */}
+                  <span
+                    title={isLooking ? 'Actively looking' : 'Currently working'}
+                    className={`absolute bottom-2 right-2 w-4 h-4 rounded-full border-2 border-white shadow ${
+                      isLooking ? 'bg-emerald-500' : 'bg-amber-500'
+                    }`}
+                  />
                 </div>
-
-                {/* Availability Indicator */}
-                <span
-                  title={isLooking ? 'Actively looking' : 'Currently working'}
-                  className={`absolute bottom-2 right-2 w-4 h-4 rounded-full border-2 border-white shadow ${
-                    isLooking ? 'bg-emerald-500' : 'bg-amber-500'
-                  }`}
-                />
 
                 {/* Upload / Change Photo Button */}
                 <label
-                  className={`mt-3 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-bold transition ${
+                  className={`mt-3 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-bold whitespace-nowrap transition ${
                     uploadingPhoto
                       ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
                       : 'bg-orange-50 text-orange-600 border-orange-200 hover:bg-orange-100 cursor-pointer'
@@ -690,7 +756,6 @@ const JobseekerProfilePage = () => {
                     onChange={handleProfilePhotoUpload}
                   />
                 </label>
-
               </div>
 
 
