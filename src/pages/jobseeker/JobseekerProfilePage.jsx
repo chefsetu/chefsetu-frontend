@@ -345,8 +345,10 @@ const JobseekerProfilePage = () => {
   const [isEditingPersonal, setIsEditingPersonal] = useState(false);
 
   const [latestResume, setLatestResume] = useState(null);
+  const [profilePhotoUrl, setProfilePhotoUrl] = useState('');
   const [loadingResume, setLoadingResume] = useState(true);
   const [openingResume, setOpeningResume] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
   const mergedInit = buildMergedProfile(userProfile, careerProfile);
 
@@ -368,41 +370,127 @@ const JobseekerProfilePage = () => {
   }, [userProfile, careerProfile, isEditingPersonal]); // eslint-disable-line
 
   const fetchLatestResume = useCallback(async () => {
-    setLoadingResume(true);
-    try {
-      const res = await documentsApi.getMyDocuments({ page: 0, size: 20 });
-      const pageData = res?.data?.data ?? res?.data ?? res;
-      const content = pageData?.content || [];
-      setLatestResume(pickLatestResume(content));
-    } catch {
-      setLatestResume(null);
-    } finally {
-      setLoadingResume(false);
+  setLoadingResume(true);
+
+  try {
+    const res = await documentsApi.getMyDocuments({
+      page: 0,
+      size: 20,
+    });
+
+    const pageData = res?.data?.data ?? res?.data ?? res;
+    const content = pageData?.content || [];
+
+    // Latest resume
+    setLatestResume(pickLatestResume(content));
+
+    // Primary profile photo
+    const photo = content.find(
+      (doc) =>
+        doc.documentType === 'PROFILE_PHOTO' &&
+        doc.primaryDocument === true &&
+        doc.uploadStatus === 'UPLOADED'
+    );
+
+    if (photo?.id) {
+      const urlData = await documentsApi.getDownloadUrl(photo.id);
+
+      const downloadUrl =
+        urlData?.data?.downloadUrl ||
+        urlData?.downloadUrl ||
+        urlData?.data?.data?.downloadUrl;
+
+      setProfilePhotoUrl(downloadUrl || '');
+    } else {
+      setProfilePhotoUrl('');
     }
-  }, []);
+  } catch (error) {
+    console.error('Failed to load profile photo:', error);
+    setProfilePhotoUrl('');
+    setLatestResume(null);
+  } finally {
+    setLoadingResume(false);
+  }
+}, []);
 
   useEffect(() => {
     fetchLatestResume();
   }, [fetchLatestResume, profile.userId]);
 
-  const handleViewLatestResume = async () => {
-    if (!latestResume?.id) return;
-    setOpeningResume(true);
-    try {
-      const urlData = await documentsApi.getDownloadUrl(latestResume.id);
-      const downloadUrl =
-        urlData?.downloadUrl || urlData?.url || urlData?.data?.downloadUrl;
-      if (downloadUrl) {
-        window.open(downloadUrl, '_blank', 'noopener,noreferrer');
-      } else {
-        alert('Resume download link is unavailable.');
-      }
-    } catch (err) {
-      alert(extractApiError(err, 'Could not fetch resume URL.'));
-    } finally {
-      setOpeningResume(false);
+  const handleProfilePhotoUpload = async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+
+  const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+
+  if (!allowedTypes.includes(file.type)) {
+    setBanner({
+      type: 'error',
+      text: 'Please upload JPG, PNG, or WEBP image.',
+    });
+    e.target.value = '';
+    return;
+  }
+
+  setUploadingPhoto(true);
+  setBanner({ type: '', text: '' });
+
+  try {
+    const uploaded = await documentsApi.uploadDocument({
+      file,
+      documentType: 'PROFILE_PHOTO',
+      setAsPrimary: true,
+    });
+
+    // Extract document ID from upload response
+    const documentId =
+      uploaded?.id ||
+      uploaded?.documentId ||
+      uploaded?.data?.id;
+
+    if (!documentId) {
+      throw new Error('Photo uploaded, but document ID was not returned.');
     }
-  };
+
+    // Get fresh image URL
+    const urlData = await documentsApi.getDownloadUrl(documentId);
+
+    const downloadUrl =
+      urlData?.downloadUrl ||
+      urlData?.url ||
+      urlData?.data?.downloadUrl;
+
+    if (!downloadUrl) {
+      throw new Error('Photo uploaded, but download URL was not returned.');
+    }
+
+    // Immediately update displayed image
+    setProfilePhotoUrl(downloadUrl);
+
+    // Refresh document list without losing the new photo
+    await fetchLatestResume();
+
+    // Restore uploaded URL in case document list is delayed
+    setProfilePhotoUrl(downloadUrl);
+
+    setBanner({
+      type: 'success',
+      text: 'Profile photo updated successfully.',
+    });
+
+  } catch (err) {
+    console.error('Profile photo upload error:', err);
+
+    setBanner({
+      type: 'error',
+      text: extractApiError(err, 'Failed to upload profile photo.'),
+    });
+
+  } finally {
+    setUploadingPhoto(false);
+    e.target.value = '';
+  }
+};
 
   const handleSaveCareer = async (e) => {
     e.preventDefault();
@@ -551,12 +639,15 @@ const JobseekerProfilePage = () => {
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
             {/* Left: avatar + name */}
             <div className="flex flex-col sm:flex-row sm:items-start gap-4">
-              {/* Avatar only overlaps the cover */}
-              <div className="relative shrink-0 -mt-10 sm:-mt-12">
+
+                            {/* Avatar */}
+                            <div className="relative shrink-0 -mt-10 sm:-mt-12">
+
+                {/* Profile Image */}
                 <div className="p-1 rounded-full bg-white shadow-md">
-                  {profile.profilePhotoUrl ? (
+                  {profilePhotoUrl || profile.profilePhotoUrl ? (
                     <img
-                      src={profile.profilePhotoUrl}
+                      src={profilePhotoUrl || profile.profilePhotoUrl}
                       alt={profile.fullName}
                       className="w-20 h-20 sm:w-24 sm:h-24 rounded-full object-cover border-2 border-white"
                     />
@@ -566,13 +657,42 @@ const JobseekerProfilePage = () => {
                     </div>
                   )}
                 </div>
+
+                {/* Availability Indicator */}
                 <span
                   title={isLooking ? 'Actively looking' : 'Currently working'}
                   className={`absolute bottom-2 right-2 w-4 h-4 rounded-full border-2 border-white shadow ${
                     isLooking ? 'bg-emerald-500' : 'bg-amber-500'
                   }`}
                 />
+
+                {/* Upload / Change Photo Button */}
+                <label
+                  className={`mt-3 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border text-xs font-bold transition ${
+                    uploadingPhoto
+                      ? 'bg-slate-100 text-slate-400 cursor-not-allowed'
+                      : 'bg-orange-50 text-orange-600 border-orange-200 hover:bg-orange-100 cursor-pointer'
+                  }`}
+                >
+                  <FiEdit3 size={13} />
+
+                  {uploadingPhoto
+                    ? 'Uploading...'
+                    : profilePhotoUrl || profile.profilePhotoUrl
+                      ? 'Change Photo'
+                      : 'Upload Photo'}
+
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    disabled={uploadingPhoto}
+                    onChange={handleProfilePhotoUpload}
+                  />
+                </label>
+
               </div>
+
 
               {/* Name block below the cover */}
               <div className="min-w-0 pt-1 sm:pt-4">
